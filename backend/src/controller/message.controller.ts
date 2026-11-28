@@ -1,0 +1,75 @@
+import { Request, Response, NextFunction } from "express";
+import {
+  listMessages,
+  markRead,
+  sendMessage,
+} from "../services/message.service.js";
+import { emitToConversation } from "../socket/emit.js";
+
+// POST /api/conversations/:id/messages
+export const postMessage = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const conversationId = req.params.id as string;
+    const currentUserId = req.user!.id;
+    const { text } = req.body;
+
+    const message = await sendMessage(conversationId, currentUserId, text);
+    void emitToConversation(conversationId, "newMessage", message);
+    res.status(201).json({ message });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// GET /api/conversations/:id/messages?before=<id>&limit=30
+export const getMessages = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const conversationId = req.params.id as string;
+    const currentUserId = req.user!.id;
+    const before = req.query.before as string | undefined;
+    const limit = req.query.limit ? Number(req.query.limit) : undefined;
+
+    const result = await listMessages(
+      conversationId,
+      currentUserId,
+      before,
+      limit,
+    );
+    res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Mark Message As Read
+export const markConversationRead = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const conversationId = req.params.id as string;
+    const currentUserId = req.user!.id;
+    const { messageId } = req.body;
+
+    const changed = await markRead(conversationId, currentUserId, messageId);
+    if (changed) {
+      void emitToConversation(conversationId, "message:read", {
+        conversationId,
+        userId: currentUserId,
+        lastReadMessageId: messageId,
+      });
+    }
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+};

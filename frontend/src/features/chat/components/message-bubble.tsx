@@ -1,0 +1,87 @@
+import { cn } from "@/lib/utils";
+import { initials } from "@/lib/initials";
+import { Avatar } from "@/shared/components";
+import type { ChatMessage } from "../types";
+import { formatMessageTime } from "../lib/message-time";
+
+export type SeenReceipt = {
+  id: string;
+  username: string;
+};
+
+type MessageBubbleProps = {
+  message: ChatMessage;
+  senderLabel: string;
+  seenBy?: readonly SeenReceipt[];
+};
+
+export function MessageBubble({
+  message,
+  senderLabel,
+  seenBy = [],
+}: MessageBubbleProps) {
+  const isOutgoing = message.direction === "outgoing";
+  const time = formatMessageTime(message.sentAt);
+
+  return (
+    <li
+      className={cn(
+        "flex items-end gap-2",
+        isOutgoing ? "justify-end" : "justify-start",
+      )}
+    >
+      {!isOutgoing ? (
+        <Avatar
+          aria-hidden="true"
+          alt=""
+          fallback={initials(senderLabel) || "?"}
+          size="sm"
+          className="mb-0.5 size-7 border-white/30 bg-secondary text-[0.625rem]"
+        />
+      ) : null}
+      <div
+        className={cn(
+          "flex max-w-[min(60%,38rem)] flex-col",
+          isOutgoing ? "items-end" : "",
+        )}
+      >
+        <div
+          className={cn(
+            "flex flex-col rounded-[var(--radius-bubble)] px-4 py-2 shadow-sm",
+            isOutgoing
+              ? "rounded-br-md bg-message-outgoing text-message-outgoing-foreground"
+              : "rounded-bl-md bg-message-incoming text-message-incoming-foreground",
+          )}
+        >
+          <p className="text-message break-words whitespace-pre-wrap">
+            {message.body}
+          </p>
+          <time
+            dateTime={message.sentAt}
+            className={cn(
+              "mt-1.5 block text-right text-[0.6875rem] leading-none tabular-nums",
+              isOutgoing ? "text-white/75" : "text-foreground/60",
+            )}
+          >
+            <span className="sr-only">{senderLabel}, </span>
+            {time}
+          </time>
+        </div>
+        {seenBy.length > 0 ? (
+          <span className="mt-1 flex items-center justify-end gap-1">
+            {seenBy.map((reader) => (
+              <Avatar
+                key={reader.id}
+                aria-label={`Seen by ${reader.username}`}
+                alt=""
+                fallback={initials(reader.username) || "?"}
+                size="sm"
+                className="size-5 border-white/30 bg-secondary text-[0.5rem]"
+              />
+            ))}
+          </span>
+        ) : null}
+      </div>
+    </li>
+  );
+}

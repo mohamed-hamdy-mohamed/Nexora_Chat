@@ -1,0 +1,133 @@
+import { useState } from "react";
+import { ArrowLeft, MoreHorizontal } from "lucide-react";
+import { Link } from "react-router";
+import { UserInfoView } from "@/features/users";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { Avatar, Button } from "@/shared/components";
+import { initials } from "@/lib/initials";
+import { cn } from "@/lib/utils";
+import { conversationTitle } from "../lib/conversations";
+import { chatPaths } from "../paths";
+import type { ConversationListItem } from "../types";
+import { useGroupTypingLabel, useIsTyping } from "../hooks";
+import { GroupChatIdentity } from "./group";
+
+type ChatHeaderProps = {
+  conversation: ConversationListItem;
+};
+
+export function ChatHeader({ conversation }: ChatHeaderProps) {
+  const title = conversationTitle(conversation);
+  const [infoOpen, setInfoOpen] = useState(false);
+  const isDesktop = useMediaQuery("(min-width: 48rem)");
+  const anotherUser = conversation.anotherUser;
+  const anotherUserIsTyping = useIsTyping(conversation.id, anotherUser?.id);
+  const groupTypingLabel = useGroupTypingLabel(
+    conversation.id,
+    conversation.type === "group" ? conversation.members : undefined,
+  );
+
+  return (
+    <header
+      data-slot="chat-header"
+      className="flex shrink-0 items-center gap-2 border-b border-white/10 bg-header-surface px-2 pt-[env(safe-area-inset-top)] sm:gap-3 sm:px-4"
+    >
+      <div className="flex min-h-14 w-full items-center gap-2 sm:gap-3">
+        {!isDesktop ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            nativeButton={false}
+            className="shrink-0 text-header-foreground hover:bg-white/10"
+            aria-label="Back to conversations"
+            render={<Link to={chatPaths.home} />}
+          >
+            <ArrowLeft aria-hidden="true" />
+          </Button>
+        ) : null}
+        {conversation.type === "group" ? (
+          <GroupChatIdentity
+            conversationId={conversation.id}
+            title={title}
+            memberCount={conversation.members?.length}
+            typingLabel={groupTypingLabel}
+          />
+        ) : anotherUser ? (
+          <>
+            <span className="relative inline-flex shrink-0">
+              <button
+                type="button"
+                className="rounded-full"
+                aria-label={`View info for ${title}`}
+                onClick={() => setInfoOpen(true)}
+              >
+                <Avatar
+                  aria-hidden="true"
+                  alt=""
+                  fallback={initials(title) || "?"}
+                  size="md"
+                  className="border-white/40"
+                />
+              </button>
+              <span
+                role="img"
+                aria-label={`${title} is ${anotherUser.isOnline ? "online" : "offline"}`}
+                className={cn(
+                  "absolute bottom-0 right-0 size-3 rounded-full border-2 border-background",
+                  anotherUser.isOnline ? "bg-emerald-500" : "bg-gray-400",
+                )}
+              />
+            </span>
+            <h1 className="flex min-w-0 flex-1 flex-col items-start font-heading text-sm font-semibold text-header-foreground">
+              <button
+                type="button"
+                className="block w-full min-w-0 truncate text-left leading-5 hover:opacity-80"
+                onClick={() => setInfoOpen(true)}
+              >
+                {title}
+              </button>
+              {anotherUserIsTyping ? (
+                <span
+                  role="status"
+                  className="flex h-4 shrink-0 items-center gap-1.5 text-xs font-normal leading-4 text-header-foreground/70"
+                >
+                  <span>typing...</span>
+                </span>
+              ) : (
+                <span aria-hidden="true" className="h-4 shrink-0" />
+              )}
+            </h1>
+            <UserInfoView
+              user={anotherUser}
+              open={infoOpen}
+              onOpenChange={setInfoOpen}
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-9 shrink-0 rounded-full text-header-foreground hover:bg-white/15"
+              aria-label={`More options for ${title}`}
+              onClick={() => setInfoOpen(true)}
+            >
+              <MoreHorizontal aria-hidden="true" />
+            </Button>
+          </>
+        ) : (
+          <>
+            <Avatar
+              aria-hidden="true"
+              alt=""
+              fallback={initials(title) || "?"}
+              size="md"
+              className="border-white/10"
+            />
+            <h1 className="min-w-0 flex-1 truncate font-heading text-sm font-semibold text-header-foreground">
+              {title}
+            </h1>
+          </>
+        )}
+      </div>
+    </header>
+  );
+}

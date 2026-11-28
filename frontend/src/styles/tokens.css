@@ -1,0 +1,411 @@
+/*
+  Semantic tokens live on :root and .dark.
+  @theme inline points Tailwind utilities at those variables, so
+  bg-background, text-foreground, and the rest follow ThemeProvider
+  without a second theme map.
+*/
+
+@theme {
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+  --breakpoint-2xl: 96rem;
+
+  --font-sans: "Inter Variable", sans-serif;
+  --font-heading: "Plus Jakarta Sans Variable", sans-serif;
+  --font-brand: "Plus Jakarta Sans Variable", sans-serif;
+
+  --tracking-body: -0.011em;
+  --tracking-heading: -0.02em;
+  --tracking-brand: -0.03em;
+  --leading-heading: 1.2;
+
+  --text-message: 0.9375rem;
+  --text-message--line-height: 1.5;
+}
+
+@property --background {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f8f0fc;
+}
+@property --foreground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #292333;
+}
+@property --surface {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fff8ff;
+}
+@property --surface-elevated {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fff8ff;
+}
+@property --header-surface {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #c49acb;
+}
+@property --header-foreground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #292333;
+}
+@property --primary {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #92549f;
+}
+@property --primary-foreground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+@property --primary-hover {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #7e438c;
+}
+@property --secondary {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e7c9eb;
+}
+@property --secondary-foreground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #292333;
+}
+@property --muted {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fff8ff;
+}
+@property --muted-foreground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #817587;
+}
+@property --accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #d7b2de;
+}
+@property --destructive {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #b42318;
+}
+@property --destructive-foreground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+@property --border {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e9ddec;
+}
+@property --chat-background {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #172b49;
+}
+@property --conversation-active {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #92549f;
+}
+@property --message-incoming {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+@property --message-outgoing {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #92549f;
+}
+@property --message-outgoing-foreground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+@property --sidebar-accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e7c9eb;
+}
+@property --chart-2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #a96ab5;
+}
+@property --chart-3 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #c49acb;
+}
+@property --chart-4 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #d7b2de;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-sidebar: var(--surface-sidebar);
+  --color-header-surface: var(--header-surface);
+  --color-header-foreground: var(--header-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chat-background: var(--chat-background);
+  --color-message-incoming: var(--message-incoming);
+  --color-message-incoming-foreground: var(--message-incoming-foreground);
+  --color-message-outgoing: var(--message-outgoing);
+  --color-message-outgoing-foreground: var(--message-outgoing-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-message: var(--radius-bubble);
+
+  --container-content: var(--layout-content);
+  --container-reading: var(--layout-reading);
+  --container-message: var(--layout-message);
+
+  --shadow-2xs: var(--elevation-2xs);
+  --shadow-xs: var(--elevation-xs);
+  --shadow-sm: var(--elevation-sm);
+  --shadow-md: var(--elevation-md);
+  --shadow-lg: var(--elevation-lg);
+  --shadow-xl: var(--elevation-xl);
+  --shadow-2xl: var(--elevation-2xl);
+}
+
+:root {
+  color-scheme: light;
+
+  --background: #f8f0fc;
+  --foreground: #292333;
+  --surface: #fff8ff;
+  --surface-elevated: var(--surface);
+  --header-surface: #c49acb;
+  --header-foreground: var(--foreground);
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface-elevated);
+  --popover-foreground: var(--foreground);
+  --primary: #92549f;
+  --primary-foreground: #ffffff;
+  --primary-hover: #7e438c;
+  --secondary: #e7c9eb;
+  --secondary-foreground: var(--foreground);
+  --muted: var(--surface);
+  --muted-foreground: #817587;
+  --accent: #d7b2de;
+  --accent-foreground: var(--foreground);
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --border: #e9ddec;
+  --input: var(--border);
+  --ring: var(--primary);
+  --chat-background: #172b49;
+  --conversation-active: var(--primary);
+  --message-incoming: #ffffff;
+  --message-incoming-foreground: var(--foreground);
+  --message-outgoing: #92549f;
+  --message-outgoing-foreground: #ffffff;
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--secondary);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --surface-sidebar: var(--sidebar);
+  --chat-night: #101a34;
+  --chat-night-mid: #29304e;
+  --chat-wall-purple: #51405f;
+  --chat-wall-pink: #d899b0;
+  --chat-wallpaper: linear-gradient(
+    180deg,
+    var(--chat-night) 0%,
+    var(--chat-night-mid) 42%,
+    var(--chat-wall-purple) 74%,
+    var(--chat-wall-pink) 100%
+  );
+  --chart-1: var(--primary);
+  --chart-2: var(--message-outgoing);
+  --chart-3: var(--header-surface);
+  --chart-4: var(--accent);
+  --chart-5: #765080;
+
+  --radius: 0.625rem;
+  --radius-bubble: 1.125rem;
+
+  --space-0: 0px;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  --layout-sidebar: clamp(15rem, 35vw, 24rem);
+  --layout-sidebar-collapsed: 4.5rem;
+  --layout-header: 3.5rem;
+  --layout-page-inline: 1rem;
+  --layout-page-block: 1rem;
+  --layout-content: 72rem;
+  --layout-reading: 40rem;
+  --layout-message: 36rem;
+
+  --elevation-2xs: 0 1px rgb(41 35 51 / 0.05);
+  --elevation-xs: 0 1px 2px 0 rgb(41 35 51 / 0.06);
+  --elevation-sm:
+    0 1px 3px 0 rgb(41 35 51 / 0.08), 0 1px 2px -1px rgb(41 35 51 / 0.05);
+  --elevation-md:
+    0 4px 8px -2px rgb(41 35 51 / 0.1), 0 2px 4px -2px rgb(41 35 51 / 0.06);
+  --elevation-lg:
+    0 12px 20px -6px rgb(41 35 51 / 0.12), 0 4px 8px -4px rgb(41 35 51 / 0.06);
+  --elevation-xl:
+    0 20px 32px -8px rgb(41 35 51 / 0.16), 0 8px 12px -6px rgb(41 35 51 / 0.08);
+  --elevation-2xl: 0 28px 56px -16px rgb(41 35 51 / 0.28);
+
+  --weight-body: 400;
+  --weight-ui: 500;
+  --weight-heading: 600;
+  --weight-brand: 700;
+
+  --z-base: 0;
+  --z-dropdown: 20;
+  --z-sticky: 30;
+  --z-overlay: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+
+  --motion-fast: 120ms;
+  --motion-theme: 180ms;
+  --motion-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: #17121f;
+  --foreground: #f8f2fa;
+  --surface: #241b2d;
+  --surface-elevated: #382841;
+  --header-surface: var(--surface-elevated);
+  --header-foreground: var(--foreground);
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface-elevated);
+  --popover-foreground: var(--foreground);
+  --primary: #c49acb;
+  --primary-foreground: var(--background);
+  --primary-hover: #d7b2de;
+  --secondary: #92549f;
+  --secondary-foreground: #ffffff;
+  --accent-foreground: var(--foreground);
+  --muted: var(--surface-elevated);
+  --muted-foreground: #b6a9bc;
+  --accent: #765080;
+  --destructive: #f87171;
+  --destructive-foreground: var(--background);
+  --border: #44354c;
+  --input: var(--border);
+  --ring: var(--primary);
+  --chat-background: #111c31;
+  --conversation-active: var(--primary);
+  --message-incoming: var(--surface-elevated);
+  --message-incoming-foreground: var(--foreground);
+  --message-outgoing: var(--secondary);
+  --message-outgoing-foreground: #ffffff;
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--surface-elevated);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --surface-sidebar: var(--sidebar);
+  --chart-1: var(--primary);
+  --chart-2: var(--primary-hover);
+  --chart-3: #a96ab5;
+  --chart-4: var(--secondary);
+
+  --elevation-2xs: 0 1px rgb(0 0 0 / 0.4);
+  --elevation-xs: 0 1px 2px 0 rgb(0 0 0 / 0.45);
+  --elevation-sm: 0 1px 3px 0 rgb(0 0 0 / 0.5), 0 1px 2px -1px rgb(0 0 0 / 0.4);
+  --elevation-md:
+    0 6px 12px -2px rgb(0 0 0 / 0.5), 0 2px 4px -2px rgb(0 0 0 / 0.35);
+  --elevation-lg:
+    0 14px 28px -8px rgb(0 0 0 / 0.55), 0 4px 8px -4px rgb(0 0 0 / 0.4);
+  --elevation-xl:
+    0 24px 40px -12px rgb(0 0 0 / 0.6), 0 8px 16px -8px rgb(0 0 0 / 0.4);
+  --elevation-2xl: 0 32px 64px -16px rgb(0 0 0 / 0.72);
+}
+
+/* Keep these widths equal to --breakpoint-md and --breakpoint-lg. */
+@media (min-width: 48rem) {
+  :root {
+    --layout-page-inline: 1.5rem;
+    --layout-page-block: 1.5rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --layout-page-inline: 2rem;
+  }
+}

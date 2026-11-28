@@ -1,0 +1,38 @@
+/** Matches backend `UserRole`. */
+export type UserRole = "admin" | "user";
+
+/** Matches backend `PublicUser`. */
+export type AuthUser = {
+  id: string;
+  username: string;
+  email: string;
+  role: UserRole;
+};
+
+/** Body returned by `POST /auth/login` and `GET /auth/me`. */
+export type AuthUserResponse = {
+  user: AuthUser;
+};
+
+export type SignupRequest = {
+  username: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+};
+
+export type LoginRequest = {
+  email: string;
+  password: string;
+};
+
+export type ForgetPasswordRequest = {
+  email: string;
+};
+
+/** Body returned by `POST /auth/signup`. */
+export type SignupResponse = {
+  message: string;
+};
+
+export type AuthFieldErrors = Readonly<Record<string, string>>;

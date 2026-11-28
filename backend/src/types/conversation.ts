@@ -1,0 +1,45 @@
+import { Types } from "mongoose";
+
+export type ConversationType = "direct" | "group";
+
+export type IConversation = {
+  type: ConversationType;
+  name?: string;
+  createdBy: Types.ObjectId;
+  directKey?: string;
+  lastMessage?: Types.ObjectId;
+  lastMessageAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type ConversationLike = IConversation & {
+  _id: Types.ObjectId;
+};
+
+export type ConversationUser = {
+  id: string;
+  username: string;
+  isOnline: boolean;
+  lastReadMessageId: string | null;
+  createdAt: string;
+};
+
+export type ConversationMember = {
+  id: string;
+  username: string;
+  role: "admin" | "member";
+  isOnline: boolean;
+  lastReadMessageId: string | null;
+};
+
+export type ConversationListItem = {
+  id: string;
+  type: ConversationType;
+  name: string | null;
+  anotherUser: ConversationUser | null;
+  lastMessageAt: string | null;
+  createdAt: string;
+  lastMessagePreview: string | null;
+  members?: ConversationMember[];
+};

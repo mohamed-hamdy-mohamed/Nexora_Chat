@@ -1,0 +1,124 @@
+import type { AxiosRequestConfig } from "axios";
+import {
+  apiClient,
+  refreshSession as refreshClientSession,
+} from "@/lib/api-client";
+import { isUnauthorized } from "@/lib/api-error";
+import type {
+  AuthUser,
+  ForgetPasswordRequest,
+  LoginRequest,
+  SignupRequest,
+  UserRole,
+} from "../types";
+
+const userRoles = new Set<UserRole>(["admin", "user"]);
+
+function readAuthUser(data: unknown): AuthUser {
+  if (typeof data !== "object" || data === null || !("user" in data)) {
+    throw new Error("Missing user");
+  }
+
+  const { user } = data;
+  if (typeof user !== "object" || user === null) {
+    throw new Error("Missing user");
+  }
+
+  const record = user as Record<string, unknown>;
+  const { id, username, email, role } = record;
+
+  if (
+    typeof id !== "string" ||
+    typeof username !== "string" ||
+    typeof email !== "string" ||
+    typeof role !== "string" ||
+    !userRoles.has(role as UserRole)
+  ) {
+    throw new Error("Missing user");
+  }
+
+  return {
+    id,
+    username,
+    email,
+    role: role as UserRole,
+  };
+}
+
+async function authRequest<T>(config: AxiosRequestConfig): Promise<T> {
+  const { data } = await apiClient.request<T>(config);
+  return data;
+}
+
+export function signup(input: SignupRequest): Promise<void> {
+  return authRequest({
+    method: "post",
+    url: "/auth/signup",
+    data: input,
+  });
+}
+
+export async function login(input: LoginRequest): Promise<AuthUser> {
+  const data = await authRequest<unknown>({
+    method: "post",
+    url: "/auth/login",
+    data: input,
+  });
+  return readAuthUser(data);
+}
+
+export async function getMe(signal?: AbortSignal): Promise<AuthUser> {
+  const data = await authRequest<unknown>({
+    method: "get",
+    url: "/auth/me",
+    signal,
+  });
+  return readAuthUser(data);
+}
+
+export function refreshSession(signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) {
+    return Promise.reject(
+      signal.reason instanceof Error
+        ? signal.reason
+        : new DOMException("The operation was aborted.", "AbortError"),
+    );
+  }
+
+  return refreshClientSession();
+}
+
+export function logout(): Promise<void> {
+  return authRequest({
+    method: "post",
+    url: "/auth/logout",
+  });
+}
+
+/**
+ * Cookies are httpOnly, so a reload has no in-memory token.
+ * `GET /auth/me` is the session check. A 401 is refreshed once by the api
+ * client and the original request is retried there — calling refresh again
+ * here would reuse the rotated refresh token.
+ */
+export async function restoreSession(
+  signal?: AbortSignal,
+): Promise<AuthUser | null> {
+  try {
+    return await getMe(signal);
+  } catch (error) {
+    if (isUnauthorized(error)) {
+      return null;
+    }
+
+    throw error;
+  }
+}
+
+export function forgetPassword(input: ForgetPasswordRequest): Promise<void> {
+  return authRequest({
+    method: "post",
+    url: "/auth/forgetPassword",
+    data: input,
+  });
+}

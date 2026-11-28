@@ -1,0 +1,100 @@
+import { MessageItem, MessageLike } from "../types/message.js";
+import { assertMember } from "../utils/memberShip.js";
+import Conversation from "../models/conversation.model.js";
+import mongoose from "mongoose";
+import Message from "../models/message.model.js";
+import HttpError from "../utils/httpError.js";
+import MemberShip from "../models/member.model.js";
+
+const DEFAULT_LIMIT = 30;
+
+const toMessageItem = (message: MessageLike): MessageItem => ({
+  id: message._id.toString(),
+  conversationId: message.conversationId.toString(),
+  senderId: message.senderId.toString(),
+  text: message.text,
+  createdAt: message.createdAt.toISOString(),
+});
+
+export const sendMessage = async (
+  conversationId: string,
+  senderId: string,
+  text: string,
+): Promise<MessageItem> => {
+  await assertMember(conversationId, senderId);
+
+  const session = await mongoose.startSession();
+
+  try {
+    let message;
+    await session.withTransaction(async () => {
+      const [created] = await Message.create(
+        [{ conversationId, senderId, text }],
+        { session },
+      );
+      await Conversation.updateOne(
+        { _id: conversationId },
+        { lastMessage: created._id, lastMessageAt: created.createdAt },
+        { session },
+      );
+      message = created;
+    });
+
+    return toMessageItem(message!);
+  } finally {
+    await session.endSession();
+  }
+};
+
+export const listMessages = async (
+  conversationId: string,
+  senderId: string,
+  before?: string,
+  limit: number = DEFAULT_LIMIT,
+): Promise<{ messages: MessageItem[]; nextCursor: string | null }> => {
+  await assertMember(conversationId, senderId);
+
+  const filter = before
+    ? { conversationId, _id: { $lt: before } }
+    : { conversationId };
+
+  const found = await Message.find(filter)
+    .sort({ _id: -1 })
+    .limit(limit + 1)
+    .lean();
+
+  const hasMore = found.length > limit;
+  const page = hasMore ? found.slice(0, limit) : found;
+  const oldest = page[page.length - 1];
+
+  return {
+    messages: [...page].reverse().map(toMessageItem),
+    nextCursor: hasMore && oldest ? oldest._id.toString() : null,
+  };
+};
+
+// Mask As Read Message
+export const markRead = async (
+  conversationId: string,
+  userId: string,
+  messageId: string,
+): Promise<boolean> => {
+  await assertMember(conversationId, userId);
+
+  const exists = await Message.exists({ _id: messageId, conversationId });
+  if (!exists) throw new HttpError(404, "Message not found.");
+
+  const results = await MemberShip.updateOne(
+    {
+      conversationId,
+      userId,
+      $or: [
+        { lastReadMessageId: { $exists: false } },
+        { lastReadMessageId: { $lt: messageId } },
+      ],
+    },
+    { lastReadMessageId: messageId },
+  );
+
+  return results.modifiedCount > 0;
+};

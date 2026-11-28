@@ -1,0 +1,10 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/inter";
+@import "./styles/tokens.css";
+@import "./styles/base.css";
+
+/* ThemeProvider toggles this class on <html>. */
+@custom-variant dark (&:is(.dark *));
