@@ -10,7 +10,6 @@ import { chatPaths } from "../paths";
 import type { ConversationListItem as Conversation } from "../types";
 import { useGroupTypingLabel, useIsTyping } from "../hooks";
 import { GroupAvatar } from "./group";
-import { TypingDots } from "./typing-dots";
 
 type ConversationListItemProps = {
   conversation: Conversation;
