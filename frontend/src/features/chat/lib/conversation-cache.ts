@@ -15,13 +15,17 @@ const byNewestMessage = (a: ConversationListItem, b: ConversationListItem) =>
  * Updaters must return the SAME object when nothing changed, so React skips re-rendering.
  * Returns nothing.
  */
-function updateConversationCaches(queryClient: QueryClient, updater: Updater) {
+function updateConversationCaches(
+  queryClient: QueryClient,
+  currentUserId: string,
+  updater: Updater,
+) {
   queryClient.setQueryData<ConversationListItem[]>(
-    queryKeys.conversations,
+    queryKeys.conversations(currentUserId),
     (list) => list?.map(updater),
   );
   queryClient.setQueriesData<ConversationListItem>(
-    { queryKey: queryKeys.conversationDetails },
+    { queryKey: queryKeys.conversationDetails(currentUserId) },
     (conversation) => (conversation ? updater(conversation) : conversation),
   );
 }
@@ -36,8 +40,13 @@ const patchAnotherUser =
   };
 
 /** Marks the conversation list stale for refetching; returns nothing. */
-export function invalidateConversations(queryClient: QueryClient) {
-  void queryClient.invalidateQueries({ queryKey: queryKeys.conversations });
+export function invalidateConversations(
+  queryClient: QueryClient,
+  currentUserId: string,
+) {
+  void queryClient.invalidateQueries({
+    queryKey: queryKeys.conversations(currentUserId),
+  });
 }
 
 /**
@@ -48,19 +57,20 @@ export function invalidateConversations(queryClient: QueryClient) {
  */
 export function bumpConversation(
   queryClient: QueryClient,
+  currentUserId: string,
   conversationId: string,
   lastMessageAt: string,
   lastMessagePreview: string,
 ): boolean {
   const list = queryClient.getQueryData<ConversationListItem[]>(
-    queryKeys.conversations,
+    queryKeys.conversations(currentUserId),
   );
   if (!list?.some((conversation) => conversation.id === conversationId)) {
     return false;
   }
 
   queryClient.setQueryData<ConversationListItem[]>(
-    queryKeys.conversations,
+    queryKeys.conversations(currentUserId),
     list
       .map((conversation) =>
         conversation.id === conversationId
@@ -75,10 +85,11 @@ export function bumpConversation(
 /** Updates a user's presence on direct peers and cached group members; returns nothing. */
 export function setAnotherUserPresence(
   queryClient: QueryClient,
+  currentUserId: string,
   userId: string,
   online: boolean,
 ) {
-  updateConversationCaches(queryClient, (conversation) => {
+  updateConversationCaches(queryClient, currentUserId, (conversation) => {
     const next = patchAnotherUser(userId, { isOnline: online })(conversation);
     const members = next.members;
     if (
@@ -101,13 +112,14 @@ export function setAnotherUserPresence(
 /** Updates one member's read cursor in one conversation; returns nothing. */
 export function setAnotherUserLastReadMessage(
   queryClient: QueryClient,
+  currentUserId: string,
   conversationId: string,
   userId: string,
   lastReadMessageId: string,
 ) {
   const patchPeer = patchAnotherUser(userId, { lastReadMessageId });
 
-  updateConversationCaches(queryClient, (conversation) => {
+  updateConversationCaches(queryClient, currentUserId, (conversation) => {
     if (conversation.id !== conversationId) return conversation;
 
     const next = patchPeer(conversation);

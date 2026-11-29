@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { NavLink } from "react-router";
+import { useMe } from "@/features/auth";
 import { queryKeys } from "@/lib/query-keys";
 import { initials } from "@/lib/initials";
 import { Avatar } from "@/shared/components";
@@ -21,6 +22,7 @@ export function ConversationListItem({
   unreadCount = 0,
 }: ConversationListItemProps) {
   const queryClient = useQueryClient();
+  const { data: me } = useMe();
   const title = conversationTitle(conversation);
   const isGroup = conversation.type === "group";
   const peerIsTyping = useIsTyping(
@@ -41,9 +43,12 @@ export function ConversationListItem({
       <NavLink
         to={chatPaths.conversation(conversation.id)}
         onClick={() => {
+          const userId = me?.id;
+          if (!userId) return;
+
           let shouldLoadMembers = false;
           queryClient.setQueryData<Conversation>(
-            queryKeys.conversation(conversation.id),
+            queryKeys.conversation(userId, conversation.id),
             (current) => {
               const members = conversation.members ?? current?.members;
               shouldLoadMembers =
@@ -53,7 +58,7 @@ export function ConversationListItem({
           );
           if (shouldLoadMembers) {
             void queryClient.invalidateQueries({
-              queryKey: queryKeys.conversation(conversation.id),
+              queryKey: queryKeys.conversation(userId, conversation.id),
             });
           }
         }}

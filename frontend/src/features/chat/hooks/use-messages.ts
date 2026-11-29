@@ -20,13 +20,14 @@ function toChatMessage(
 
 export function useMessages(conversationId?: string) {
   const { data: me } = useMe();
+  const userId = me?.id ?? "";
   const query = useInfiniteQuery({
-    queryKey: messageQueryKeys.conversation(conversationId ?? ""),
+    queryKey: messageQueryKeys.conversation(userId, conversationId ?? ""),
     queryFn: ({ pageParam, signal }) =>
       listMessages(conversationId as string, pageParam, signal),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    enabled: Boolean(conversationId),
+    enabled: Boolean(me?.id && conversationId),
     retry: false,
   });
 

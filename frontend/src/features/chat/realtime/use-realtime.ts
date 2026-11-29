@@ -5,6 +5,7 @@ import { useMe } from "@/features/auth";
 import { connectSocket, disconnectSocket } from "@/shared/socket/socket";
 import { chatPaths } from "../paths";
 import { registerRealtimeHandlers } from "./register-handlers";
+import { resetChatSession } from "./reset-session";
 import { clearUnread, resetUnread } from "./unread-store";
 
 /** Keeps chat realtime handlers and the active conversation state synchronized; returns nothing. */
@@ -25,10 +26,11 @@ export function useRealtime() {
   useEffect(() => {
     if (!userId) {
       resetUnread();
+      disconnectSocket();
       return;
     }
 
-    const unregister = registerRealtimeHandlers(connectSocket(), {
+    const unregister = registerRealtimeHandlers(connectSocket(userId), {
       queryClient,
       userId,
       getActiveConversationId: () => activeConversationIdRef.current,
@@ -36,6 +38,7 @@ export function useRealtime() {
 
     return () => {
       unregister();
+      resetChatSession();
       disconnectSocket();
     };
   }, [queryClient, userId]);

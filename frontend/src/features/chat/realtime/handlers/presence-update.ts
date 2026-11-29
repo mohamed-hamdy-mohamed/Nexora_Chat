@@ -6,8 +6,11 @@ type PresenceUpdatePayload = {
   online: boolean;
 };
 
-export function createPresenceUpdateHandler({ queryClient }: RealtimeContext) {
+export function createPresenceUpdateHandler({
+  queryClient,
+  userId: currentUserId,
+}: RealtimeContext) {
   return ({ userId, online }: PresenceUpdatePayload) => {
-    setAnotherUserPresence(queryClient, userId, online);
+    setAnotherUserPresence(queryClient, currentUserId, userId, online);
   };
 }

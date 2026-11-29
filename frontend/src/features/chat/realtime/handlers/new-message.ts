@@ -16,22 +16,26 @@ export function createNewMessageHandler({
 }: RealtimeContext) {
   return (message: MessageItem) => {
     const activeId = getActiveConversationId();
-    const messageKey = messageQueryKeys.conversation(message.conversationId);
+    const messageKey = messageQueryKeys.conversation(
+      userId,
+      message.conversationId,
+    );
     const cachedMessages =
       queryClient.getQueryData<InfiniteData<MessageListResponse>>(messageKey);
     if (cachedMessages) {
-      addMessageToCache(queryClient, message.conversationId, message);
+      addMessageToCache(queryClient, userId, message.conversationId, message);
     }
 
     if (
       !bumpConversation(
         queryClient,
+        userId,
         message.conversationId,
         message.createdAt,
         message.text,
       )
     ) {
-      invalidateConversations(queryClient);
+      invalidateConversations(queryClient, userId);
     }
 
     if (message.senderId !== userId && message.conversationId !== activeId) {

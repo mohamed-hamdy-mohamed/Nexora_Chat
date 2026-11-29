@@ -4,11 +4,12 @@ import type { MessageItem, MessageListResponse } from "../types";
 
 export function addMessageToCache(
   queryClient: QueryClient,
+  currentUserId: string,
   conversationId: string,
   message: MessageItem,
 ) {
   queryClient.setQueryData<InfiniteData<MessageListResponse>>(
-    messageQueryKeys.conversation(conversationId),
+    messageQueryKeys.conversation(currentUserId, conversationId),
     (current) => {
       if (!current) {
         return {

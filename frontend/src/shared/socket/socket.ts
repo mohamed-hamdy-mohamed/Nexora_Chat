@@ -7,7 +7,18 @@ const socket: Socket = io(SOCKET_URL, {
   autoConnect: false,
 });
 
-export function connectSocket(): Socket {
+let socketUserId: string | undefined;
+
+export function connectSocket(userId?: string): Socket {
+  const switchingUser = Boolean(
+    userId && socketUserId && socketUserId !== userId,
+  );
+  if (switchingUser) {
+    disconnectSocket();
+  }
+  if (userId) {
+    socketUserId = userId;
+  }
   if (!socket.connected) {
     socket.connect();
   }
@@ -16,5 +27,6 @@ export function connectSocket(): Socket {
 }
 
 export function disconnectSocket(): void {
+  socketUserId = undefined;
   socket.disconnect();
 }

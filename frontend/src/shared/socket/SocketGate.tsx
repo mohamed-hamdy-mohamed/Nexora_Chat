@@ -16,7 +16,7 @@ export function SocketGate() {
       return;
     }
 
-    const socket = connectSocket();
+    const socket = connectSocket(userId);
     let refreshing = false;
     let disposed = false;
 

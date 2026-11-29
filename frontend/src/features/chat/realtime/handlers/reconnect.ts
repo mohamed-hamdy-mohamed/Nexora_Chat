@@ -5,6 +5,7 @@ import type { RealtimeContext } from "../register-handlers";
 
 export function createReconnectHandler({
   queryClient,
+  userId,
   getActiveConversationId,
 }: RealtimeContext) {
   let hasConnected = false;
@@ -15,15 +16,15 @@ export function createReconnectHandler({
       return;
     }
 
-    invalidateConversations(queryClient);
+    invalidateConversations(queryClient, userId);
     void queryClient.invalidateQueries({
-      queryKey: queryKeys.conversationDetails,
+      queryKey: queryKeys.conversationDetails(userId),
     });
 
     const activeId = getActiveConversationId();
     if (activeId) {
       void queryClient.invalidateQueries({
-        queryKey: messageQueryKeys.conversation(activeId),
+        queryKey: messageQueryKeys.conversation(userId, activeId),
       });
     }
   };

@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
+import { useMe } from "@/features/auth";
 import { queryKeys } from "@/lib/query-keys";
 import { createGroupConversation } from "../api";
 import { invalidateConversations } from "../lib/conversation-cache";
@@ -13,19 +14,23 @@ type CreateGroupInput = {
 export function useCreateGroupConversation() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { data: me } = useMe();
 
   return useMutation({
     mutationFn: ({ name, memberIds }: CreateGroupInput) =>
       createGroupConversation(name, memberIds),
     onSuccess: (conversation) => {
-      queryClient.setQueryData(
-        queryKeys.conversation(conversation.id),
-        conversation,
-      );
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.conversation(conversation.id),
-      });
-      invalidateConversations(queryClient);
+      const userId = me?.id;
+      if (userId) {
+        queryClient.setQueryData(
+          queryKeys.conversation(userId, conversation.id),
+          conversation,
+        );
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.conversation(userId, conversation.id),
+        });
+        invalidateConversations(queryClient, userId);
+      }
       navigate(chatPaths.conversation(conversation.id));
     },
   });

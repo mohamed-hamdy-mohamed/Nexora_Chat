@@ -20,6 +20,7 @@ export function createMessageReadHandler({
 
     setAnotherUserLastReadMessage(
       queryClient,
+      currentUserId,
       conversationId,
       userId,
       lastReadMessageId,
