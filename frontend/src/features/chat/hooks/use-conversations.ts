@@ -7,6 +7,5 @@ export function useConversations() {
     queryKey: queryKeys.conversations,
     queryFn: ({ signal }) => listConversations(signal),
     retry: false,
-    refetchInterval: 5_000,
   });
 }
