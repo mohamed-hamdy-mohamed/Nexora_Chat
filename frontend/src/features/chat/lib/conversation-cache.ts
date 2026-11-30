@@ -127,7 +127,8 @@ export function setAnotherUserLastReadMessage(
     if (
       !members?.some(
         (member) =>
-          member.id === userId && member.lastReadMessageId !== lastReadMessageId,
+          member.id === userId &&
+          member.lastReadMessageId !== lastReadMessageId,
       )
     ) {
       return next;

@@ -1,8 +1,10 @@
 import { useEffect } from "react";
 import { useMe } from "@/features/auth";
 import { useRealtime } from "@/features/chat/realtime/use-realtime";
-import { refreshSession } from "@/lib/api-client";
 import { connectSocket, disconnectSocket } from "./socket";
+
+const maxUnauthorizedRetries = 3;
+const unauthorizedRetryDelayMs = 2000;
 
 export function SocketGate() {
   const { data: me } = useMe();
@@ -17,25 +19,25 @@ export function SocketGate() {
     }
 
     const socket = connectSocket(userId);
-    let refreshing = false;
+    let unauthorizedAttempts = 0;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
     let disposed = false;
 
     const handleConnect = () => {
-      refreshing = false;
+      unauthorizedAttempts = 0;
+      clearTimeout(retryTimer);
     };
 
     const handleConnectError = (error: Error) => {
-      if (disposed || refreshing || error.message !== "Unauthorized") return;
-      refreshing = true;
-      socket.disconnect();
-      void refreshSession()
-        .then(() => {
-          if (disposed) return;
-          socket.connect();
-        })
-        .catch(() => {
-          // Failed refresh runs the session-expired handler, which logs out.
-        });
+      if (disposed || error.message !== "Unauthorized") return;
+      if (unauthorizedAttempts >= maxUnauthorizedRetries) return;
+
+      unauthorizedAttempts += 1;
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(() => {
+        if (disposed) return;
+        socket.connect();
+      }, unauthorizedRetryDelayMs);
     };
 
     socket.on("connect", handleConnect);
@@ -43,6 +45,7 @@ export function SocketGate() {
 
     return () => {
       disposed = true;
+      clearTimeout(retryTimer);
       socket.off("connect", handleConnect);
       socket.off("connect_error", handleConnectError);
       disconnectSocket();
