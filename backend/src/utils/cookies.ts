@@ -4,7 +4,7 @@ import { env } from "../config/env.js";
 const REFRESH_PATH = "/api/auth";
 
 export const base: CookieOptions = {
-  sameSite: "none",
+  sameSite: "lax",
   httpOnly: true,
   secure: env.isProd,
 };
