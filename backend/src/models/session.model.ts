@@ -13,6 +13,10 @@ const sessionSchema = new Schema(
       type: String,
       required: true,
     },
+    // Hash of the refresh token replaced by the current one, and when that
+    // rotation happened. Used to tell overlapping tab refreshes from reuse.
+    previousRefreshTokenHash: String,
+    rotatedAt: Date,
     userAgent: String,
     ip: String,
     expiresAt: { type: Date, required: true },

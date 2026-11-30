@@ -7,6 +7,7 @@ import {
   revokeSession,
   rotateSession,
 } from "../services/session.service.js";
+import { signSocketToken } from "../utils/token.js";
 
 const getMeta = (req: Request) => ({
   userAgent: req.get("user-agent"),
@@ -73,6 +74,12 @@ export const me = async (req: Request, res: Response, next: NextFunction) => {
   } catch (error) {
     next(error);
   }
+};
+
+// GET /api/auth/socket-token
+export const socketToken = (req: Request, res: Response) => {
+  const userId = req.user!.id;
+  res.status(200).json({ token: signSocketToken(userId) });
 };
 
 // Logout

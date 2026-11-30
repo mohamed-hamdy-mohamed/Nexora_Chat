@@ -20,6 +20,15 @@ app.use(
 app.use(express.json());
 app.use(cookieParser());
 
+// used by the keep-alive ping (free Render instances sleep)
+app.get("/health", (_req, res) => res.status(200).send("ok"));
+
+// never let a proxy cache personalized API responses
+app.use("/api", (_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
+
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/conversations", conversationRoutes);

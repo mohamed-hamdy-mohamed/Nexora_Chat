@@ -9,6 +9,7 @@ import {
   refresh,
   resetPassword,
   signup,
+  socketToken,
 } from "../controller/auth.controller.js";
 import {
   forgetPasswordValidation,
@@ -28,6 +29,8 @@ router.post("/login", loginValidation, authValidate, login);
 router.post("/refresh", refresh);
 
 router.get("/me", isAuth, me);
+
+router.get("/socket-token", isAuth, socketToken);
 
 router.post("/logout", logout);
 
