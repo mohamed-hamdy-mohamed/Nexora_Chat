@@ -8,16 +8,26 @@ function toChatMessage(
   message: MessageItem,
   currentUserId?: string,
 ): ChatMessage {
-  return {
+  const fields: Omit<ChatMessage, "type" | "audio"> = {
     id: message.id,
     conversationId: message.conversationId,
     direction: message.senderId === currentUserId ? "outgoing" : "incoming",
-    type: message.type === "audio" ? "audio" : "text",
     body: message.text,
-    audio: message.type === "audio" ? (message.audio ?? null) : null,
     sentAt: message.createdAt,
     senderId: message.senderId,
   };
+
+  switch (message.type) {
+    case "text":
+      return { ...fields, type: "text", audio: null };
+    case "audio":
+      return { ...fields, type: "audio", audio: message.audio ?? null };
+    case "system":
+      return { ...fields, type: "system", audio: null };
+  }
+
+  const exhaustiveCheck: never = message;
+  return exhaustiveCheck;
 }
 
 export function useMessages(conversationId?: string) {

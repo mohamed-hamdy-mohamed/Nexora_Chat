@@ -31,26 +31,34 @@ export type ConversationListItem = {
   members?: ConversationMember[];
 };
 
-export type ChatMessage = {
+type ChatMessageFields = {
   id: string;
+  body: string;
   conversationId: string;
   direction: MessageDirection;
-  type: "text" | "audio";
-  body: string;
-  audio: { url: string; durationSec: number } | null;
   sentAt: string;
   senderId: string;
 };
 
-export type MessageItem = {
+type AudioMessage = { url: string; durationSec: number };
+
+export type ChatMessage =
+  | (ChatMessageFields & { type: "text"; audio: null })
+  | (ChatMessageFields & { type: "audio"; audio: AudioMessage | null })
+  | (ChatMessageFields & { type: "system"; audio: null });
+
+type MessageItemFields = {
   id: string;
   text: string;
   senderId: string;
   conversationId: string;
   createdAt: string;
-  type?: "text" | "audio";
-  audio?: { url: string; durationSec: number } | null;
 };
+
+export type MessageItem =
+  | (MessageItemFields & { type: "text"; audio?: null })
+  | (MessageItemFields & { type: "audio"; audio?: AudioMessage | null })
+  | (MessageItemFields & { type: "system"; audio: null });
 
 export type SendMessagePayload =
   | { type?: "text"; text: string }

@@ -214,7 +214,9 @@ function latestReadOutgoingId(
 
   return messages.findLast(
     (message) =>
-      message.direction === "outgoing" && message.id <= lastReadMessageId,
+      message.type !== "system" &&
+      message.direction === "outgoing" &&
+      message.id <= lastReadMessageId,
   )?.id;
 }
 

@@ -15,12 +15,51 @@ type MessageBubbleProps = {
   isGroup?: boolean;
 };
 
+type BubbleMessage = Exclude<ChatMessage, { type: "system" }>;
+
+function renderBubbleContent(message: BubbleMessage, isOutgoing: boolean) {
+  switch (message.type) {
+    case "text":
+      return (
+        <p className="text-message break-words whitespace-pre-wrap">
+          {message.body}
+        </p>
+      );
+    case "audio":
+      return message.audio ? (
+        <AudioMessagePlayer
+          src={message.audio.url}
+          durationSec={message.audio.durationSec}
+          tone={isOutgoing ? "outgoing" : "incoming"}
+        />
+      ) : (
+        <p className="text-message">Voice message unavailable</p>
+      );
+  }
+
+  const exhaustiveCheck: never = message;
+  return exhaustiveCheck;
+}
+
 export function MessageBubble({
   message,
   senderLabel,
   seenBy = [],
   isGroup = false,
 }: MessageBubbleProps) {
+  if (message.type === "system") {
+    return (
+      <li className="flex justify-center">
+        <p
+          dir="auto"
+          className="max-w-[80%] rounded-full bg-muted px-3 py-1 text-center text-xs leading-5 break-words whitespace-pre-wrap text-muted-foreground"
+        >
+          {message.body}
+        </p>
+      </li>
+    );
+  }
+
   const isOutgoing = message.direction === "outgoing";
   const isAudio = message.type === "audio";
   const time = formatMessageTime(message.sentAt);
@@ -47,7 +86,7 @@ export function MessageBubble({
           isAudio
             ? "w-[min(88%,20rem)] max-w-[88%] sm:max-w-[min(60%,38rem)]"
             : "max-w-[min(60%,38rem)]",
-            isOutgoing ? "items-end" : isAudio ? "items-start" : "",
+          isOutgoing ? "items-end" : isAudio ? "items-start" : "",
         )}
       >
         <div
@@ -58,21 +97,7 @@ export function MessageBubble({
               : "rounded-bl-md bg-message-incoming text-message-incoming-foreground",
           )}
         >
-          {isAudio ? (
-            message.audio ? (
-              <AudioMessagePlayer
-                src={message.audio.url}
-                durationSec={message.audio.durationSec}
-                tone={isOutgoing ? "outgoing" : "incoming"}
-              />
-            ) : (
-              <p className="text-message">Voice message unavailable</p>
-            )
-          ) : (
-            <p className="text-message break-words whitespace-pre-wrap">
-              {message.body}
-            </p>
-          )}
+          {renderBubbleContent(message, isOutgoing)}
           <time
             dateTime={message.sentAt}
             className={cn(

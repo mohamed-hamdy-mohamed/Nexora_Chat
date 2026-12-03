@@ -38,7 +38,11 @@ export function createNewMessageHandler({
       invalidateConversations(queryClient, userId);
     }
 
-    if (message.senderId !== userId && message.conversationId !== activeId) {
+    if (
+      message.type !== "system" &&
+      message.senderId !== userId &&
+      message.conversationId !== activeId
+    ) {
       incrementUnread(message.conversationId);
     }
   };
