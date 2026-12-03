@@ -84,7 +84,13 @@ export function SearchInput({
   }
 
   return (
-    <div data-slot="search-input" className={cn("relative w-full", className)}>
+    <div
+      data-slot="search-input"
+      className={cn(
+        "relative w-full rounded-lg focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring",
+        className,
+      )}
+    >
       <Input
         {...inputProps}
         ref={(node) => {
@@ -101,7 +107,7 @@ export function SearchInput({
         aria-label={ariaLabel ?? (ariaLabelledBy ? undefined : "Search")}
         aria-labelledby={ariaLabelledBy}
         className={cn(
-          "peer pl-10 [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none",
+          "peer border-0 shadow-none outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 aria-invalid:outline-none aria-invalid:focus-visible:outline-none pl-10 [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none",
           clearable && "pr-10",
         )}
         onKeyDown={(event) => {

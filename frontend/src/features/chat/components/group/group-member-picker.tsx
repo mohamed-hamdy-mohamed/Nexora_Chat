@@ -1,55 +1,44 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useMe } from "@/features/auth";
 import {
-  isUserSearchQuery,
-  useDebouncedValue,
-  useUserSearch,
-  userSearchDebounceMs,
+  useDebouncedUserSearchQuery,
   userSearchMaxLength,
   type UserSearchResult,
 } from "@/features/users";
-import { getErrorMessage } from "@/lib/api-error";
 import { SearchInput } from "@/shared/components";
 import { groupMemberMaxCount } from "../../lib/conversations";
 import { GroupMemberSearchResults } from "./group-member-search-results";
+
+const EMPTY_EXCLUDED_IDS: ReadonlySet<string> = new Set();
 
 type GroupMemberPickerProps = {
   selected: readonly UserSearchResult[];
   onSelectedChange: (members: UserSearchResult[]) => void;
   excludedIds?: ReadonlySet<string>;
   maxSelected?: number;
-  required?: boolean;
-  emptySelectionMessage?: string;
   disabled?: boolean;
+  hint?: string;
 };
 
 export function GroupMemberPicker({
   selected,
   onSelectedChange,
-  excludedIds = new Set(),
+  excludedIds = EMPTY_EXCLUDED_IDS,
   maxSelected = groupMemberMaxCount,
-  required = true,
-  emptySelectionMessage = "You are added automatically. Choose at least one other person.",
   disabled = false,
+  hint,
 }: GroupMemberPickerProps) {
   const { data: me } = useMe();
+  const labelId = useId();
   const [query, setQuery] = useState("");
-  const [limitMessage, setLimitMessage] = useState<string | undefined>();
-  const trimmedQuery = query.trim();
-  const debouncedQuery = useDebouncedValue(trimmedQuery, userSearchDebounceMs);
-  const search = useUserSearch(debouncedQuery);
-  const canSearch = isUserSearchQuery(trimmedQuery);
+  const [limitMessage, setLimitMessage] = useState<string>();
+  const { debouncedQuery } = useDebouncedUserSearchQuery(query);
   const selectedIds = new Set(selected.map((user) => user.id));
-  const users = canSearch
-    ? (search.data?.users ?? []).filter(
-        (user) => user.id !== me?.id && !excludedIds.has(user.id),
-      )
-    : [];
+  const searchExcludedIds = new Set(excludedIds);
+  if (me?.id) searchExcludedIds.add(me.id);
 
   function toggle(user: UserSearchResult) {
-    if (disabled) {
-      return;
-    }
+    if (disabled) return;
 
     if (selectedIds.has(user.id)) {
       setLimitMessage(undefined);
@@ -58,11 +47,7 @@ export function GroupMemberPicker({
     }
 
     if (selected.length >= maxSelected) {
-      setLimitMessage(
-        maxSelected === groupMemberMaxCount
-          ? `Choose between 1 and ${groupMemberMaxCount} members.`
-          : `Choose up to ${maxSelected} members.`,
-      );
+      setLimitMessage(`You can add up to ${maxSelected} people.`);
       return;
     }
 
@@ -72,17 +57,10 @@ export function GroupMemberPicker({
 
   return (
     <div className="flex flex-col gap-2">
-      <p
-        id="group-members-label"
-        className="text-sm font-medium text-foreground"
-      >
+      <p id={labelId} className="text-sm font-medium text-foreground">
         Members
-        {required ? (
-          <span aria-hidden="true" className="ml-0.5 text-destructive">
-            *
-          </span>
-        ) : null}
       </p>
+      {hint ? <p className="text-sm text-muted-foreground">{hint}</p> : null}
       {selected.length > 0 ? (
         <ul aria-label="Selected members" className="flex flex-wrap gap-2">
           {selected.map((user) => (
@@ -100,38 +78,24 @@ export function GroupMemberPicker({
             </li>
           ))}
         </ul>
-      ) : (
-        <p className="text-sm text-muted-foreground">{emptySelectionMessage}</p>
-      )}
+      ) : null}
       <SearchInput
         value={query}
         onValueChange={setQuery}
         onClear={() => setQuery("")}
         maxLength={userSearchMaxLength}
         placeholder="Search users"
-        aria-labelledby="group-members-label"
+        aria-labelledby={labelId}
         clearLabel="Clear member search"
         autoComplete="off"
         spellCheck={false}
         size="sm"
         disabled={disabled}
       />
-      <div className="min-h-24" aria-busy={canSearch && search.isFetching}>
+      <div className="min-h-24">
         <GroupMemberSearchResults
-          canSearch={canSearch}
-          users={users}
-          isError={canSearch && search.isError}
-          errorMessage={getErrorMessage(search.error)}
-          isLoading={
-            canSearch &&
-            (search.isPending ||
-              search.isFetching ||
-              !isUserSearchQuery(debouncedQuery))
-          }
-          isRetrying={search.isFetching}
-          onRetry={() => {
-            void search.refetch();
-          }}
+          query={debouncedQuery}
+          excludedIds={searchExcludedIds}
           selectedIds={selectedIds}
           disabled={disabled}
           onToggle={toggle}

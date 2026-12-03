@@ -3,11 +3,9 @@ import toast from "react-hot-toast";
 import { MessagesSquare } from "lucide-react";
 import { NavLink } from "react-router";
 import {
-  isUserSearchQuery,
-  useDebouncedValue,
   UserSearchResults,
-  userSearchDebounceMs,
   userSearchMaxLength,
+  useDebouncedUserSearchQuery,
   type UserSearchResult,
 } from "@/features/users";
 import { getErrorMessage } from "@/lib/api-error";
@@ -29,10 +27,12 @@ export function ChatSidebar({ className }: ChatSidebarProps) {
   const unreadCounts = useUnreadCounts();
   const [query, setQuery] = useState<string>("");
   const [filter, setFilter] = useState<"all" | "unread">("all");
-  const trimmedQuery = query.trim();
-  const debouncedQuery = useDebouncedValue(trimmedQuery, userSearchDebounceMs);
-  const showUserSearch = isUserSearchQuery(trimmedQuery);
-  const searchTerm = isUserSearchQuery(debouncedQuery) ? debouncedQuery : "";
+  const {
+    debouncedQuery,
+    isQueryValid: showUserSearch,
+    isDebouncedQueryValid,
+  } = useDebouncedUserSearchQuery(query);
+  const searchTerm = isDebouncedQueryValid ? debouncedQuery : "";
   const startDirect = useStartDirectConversation();
   const unreadTotal = Object.values(unreadCounts).filter(
     (count) => count > 0,
@@ -100,7 +100,7 @@ export function ChatSidebar({ className }: ChatSidebarProps) {
               autoComplete="off"
               spellCheck={false}
               size="sm"
-              className="[&_[data-slot=input]]:h-10 [&_[data-slot=input]]:rounded-full [&_[data-slot=input]]:border-transparent [&_[data-slot=input]]:bg-surface [&_[data-slot=input]]:shadow-sm"
+              className="rounded-full shadow-sm [&_[data-slot=input]]:h-10 [&_[data-slot=input]]:rounded-full [&_[data-slot=input]]:bg-surface"
             />
             {!showUserSearch ? (
               <div

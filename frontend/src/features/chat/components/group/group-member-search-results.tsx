@@ -1,34 +1,55 @@
 import { Check } from "lucide-react";
 import type { UserSearchResult } from "@/features/users";
+import { useUserSearch, isUserSearchQuery } from "@/features/users";
+import { getErrorMessage } from "@/lib/api-error";
 import { initials } from "@/lib/initials";
 import { cn } from "@/lib/utils";
 import { Avatar, Button, Spinner } from "@/shared/components";
 
 type GroupMemberSearchResultsProps = {
-  canSearch: boolean;
-  users: readonly UserSearchResult[];
-  isError: boolean;
-  errorMessage: string;
-  isLoading: boolean;
-  isRetrying: boolean;
-  onRetry: () => void;
+  query: string;
+  excludedIds: ReadonlySet<string>;
   selectedIds: ReadonlySet<string>;
   disabled: boolean;
   onToggle: (user: UserSearchResult) => void;
 };
 
 export function GroupMemberSearchResults({
-  canSearch,
-  users,
-  isError,
-  errorMessage,
-  isLoading,
-  isRetrying,
-  onRetry,
+  query,
+  excludedIds,
   selectedIds,
   disabled,
   onToggle,
 }: GroupMemberSearchResultsProps) {
+  const term = query.trim();
+  const canSearch = isUserSearchQuery(term);
+  const search = useUserSearch(term);
+  const users = canSearch
+    ? (search.data?.users ?? []).filter((user) => !excludedIds.has(user.id))
+    : [];
+
+  if (search.isError) {
+    return (
+      <div role="alert" className="px-2 py-6 text-center">
+        <p className="text-sm text-destructive">
+          {getErrorMessage(search.error)}
+        </p>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className="mt-3"
+          disabled={search.isFetching}
+          aria-busy={search.isFetching}
+          onClick={() => void search.refetch()}
+        >
+          {search.isFetching ? <Spinner size="sm" label="" /> : null}
+          Try again
+        </Button>
+      </div>
+    );
+  }
+
   if (!canSearch) {
     return (
       <p className="px-2 py-6 text-center text-sm text-muted-foreground">
@@ -37,27 +58,7 @@ export function GroupMemberSearchResults({
     );
   }
 
-  if (isError) {
-    return (
-      <div role="alert" className="px-2 py-6 text-center">
-        <p className="text-sm text-destructive">{errorMessage}</p>
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          className="mt-3"
-          disabled={isRetrying}
-          aria-busy={isRetrying}
-          onClick={onRetry}
-        >
-          {isRetrying ? <Spinner size="sm" label="" /> : null}
-          Try again
-        </Button>
-      </div>
-    );
-  }
-
-  if (users.length === 0 && isLoading) {
+  if (users.length === 0 && (search.isPending || search.isFetching)) {
     return (
       <div
         role="status"
@@ -83,7 +84,6 @@ export function GroupMemberSearchResults({
     <ul aria-label="Users" className="flex flex-col gap-0.5">
       {users.map((user) => {
         const isSelected = selectedIds.has(user.id);
-
         return (
           <li key={user.id}>
             <button

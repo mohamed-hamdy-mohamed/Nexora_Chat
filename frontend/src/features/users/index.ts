@@ -6,5 +6,9 @@ export {
   userSearchMaxLength,
   userSearchMinLength,
 } from "./constants";
-export { useDebouncedValue, useUserSearch } from "./hooks";
+export {
+  useDebouncedUserSearchQuery,
+  useDebouncedValue,
+  useUserSearch,
+} from "./hooks";
 export type { UserSearchResponse, UserSearchResult } from "./types";

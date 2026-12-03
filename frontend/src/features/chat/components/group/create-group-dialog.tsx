@@ -169,6 +169,7 @@ export function CreateGroupDialog() {
                   key={session}
                   selected={selected}
                   disabled={isPending}
+                  hint="You are added automatically. Choose at least one other person."
                   onSelectedChange={(members) => {
                     setSelected(members);
                     setMemberError(undefined);

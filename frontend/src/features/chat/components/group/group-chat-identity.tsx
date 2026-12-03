@@ -4,7 +4,7 @@ import { Button } from "@/shared/components";
 import { memberCountLabel } from "../../lib/conversations";
 
 import { GroupAvatar } from "./group-avatar";
-import { GroupInfoView } from "./group-info-view";
+import { GroupInfoView } from "../group-info";
 
 type GroupChatIdentityProps = {
   conversationId: string;
