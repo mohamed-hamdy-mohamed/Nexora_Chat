@@ -11,4 +11,4 @@ export {
   updateConversationMemberRole,
   updateGroupConversationName,
 } from "./conversation-api";
-export { listMessages, sendMessage } from "./message-api";
+export { listMessages, sendAudioMessage, sendMessage } from "./message-api";

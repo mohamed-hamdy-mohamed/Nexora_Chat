@@ -7,4 +7,5 @@ export type {
   MessageDirection,
   MessageItem,
   MessageListResponse,
+  SendMessagePayload,
 } from "./chat";

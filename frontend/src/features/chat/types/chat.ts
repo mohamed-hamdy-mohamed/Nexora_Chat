@@ -35,7 +35,9 @@ export type ChatMessage = {
   id: string;
   conversationId: string;
   direction: MessageDirection;
+  type: "text" | "audio";
   body: string;
+  audio: { url: string; durationSec: number } | null;
   sentAt: string;
   senderId: string;
 };
@@ -46,7 +48,16 @@ export type MessageItem = {
   senderId: string;
   conversationId: string;
   createdAt: string;
+  type?: "text" | "audio";
+  audio?: { url: string; durationSec: number } | null;
 };
+
+export type SendMessagePayload =
+  | { type?: "text"; text: string }
+  | {
+      type: "audio";
+      audio: { url: string; publicId: string; durationSec: number };
+    };
 
 export type MessageListResponse = {
   messages: MessageItem[];

@@ -15,6 +15,7 @@ type ChatThreadProps = {
   isLoadingMoreMessages?: boolean;
   onLoadMoreMessages?: () => void;
   onSendMessage: (text: string) => Promise<unknown>;
+  onSendAudio: (blob: Blob, durationSec: number) => Promise<unknown>;
   isSendingMessage?: boolean;
   sendMessageError?: string;
 };
@@ -30,6 +31,7 @@ export function ChatThread({
   isLoadingMoreMessages = false,
   onLoadMoreMessages,
   onSendMessage,
+  onSendAudio,
   isSendingMessage = false,
   sendMessageError,
 }: ChatThreadProps) {
@@ -62,6 +64,7 @@ export function ChatThread({
         conversationId={conversation.id}
         conversationName={title}
         onSend={onSendMessage}
+        onSendAudio={onSendAudio}
         isSending={isSendingMessage}
         errorMessage={sendMessageError}
       />

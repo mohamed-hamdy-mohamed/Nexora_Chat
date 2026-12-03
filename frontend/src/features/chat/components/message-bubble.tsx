@@ -3,6 +3,7 @@ import { initials } from "@/lib/initials";
 import { Avatar } from "@/shared/components";
 import type { ChatMessage } from "../types";
 import { formatMessageTime } from "../lib/message-time";
+import { AudioMessagePlayer } from "./audio-message-player";
 
 export type SeenReceipt = {
   id: string;
@@ -21,6 +22,7 @@ export function MessageBubble({
   seenBy = [],
 }: MessageBubbleProps) {
   const isOutgoing = message.direction === "outgoing";
+  const isAudio = message.type === "audio";
   const time = formatMessageTime(message.sentAt);
 
   return (
@@ -41,7 +43,10 @@ export function MessageBubble({
       ) : null}
       <div
         className={cn(
-          "flex max-w-[min(60%,38rem)] flex-col",
+          "flex flex-col",
+          isAudio
+            ? "w-[min(88%,20rem)] max-w-[88%] sm:max-w-[min(60%,38rem)]"
+            : "max-w-[min(60%,38rem)]",
           isOutgoing ? "items-end" : "",
         )}
       >
@@ -53,9 +58,20 @@ export function MessageBubble({
               : "rounded-bl-md bg-message-incoming text-message-incoming-foreground",
           )}
         >
-          <p className="text-message break-words whitespace-pre-wrap">
-            {message.body}
-          </p>
+          {isAudio ? (
+            message.audio ? (
+              <AudioMessagePlayer
+                src={message.audio.url}
+                durationSec={message.audio.durationSec}
+              />
+            ) : (
+              <p className="text-message">Voice message unavailable</p>
+            )
+          ) : (
+            <p className="text-message break-words whitespace-pre-wrap">
+              {message.body}
+            </p>
+          )}
           <time
             dateTime={message.sentAt}
             className={cn(
@@ -68,11 +84,15 @@ export function MessageBubble({
           </time>
         </div>
         {seenBy.length > 0 ? (
-          <span className="mt-1 flex items-center justify-end gap-1">
+          <span
+            className="mt-1 flex items-center justify-end gap-1"
+            aria-label={`Seen by ${seenBy.map((reader) => reader.username).join(", ")}. Read times are not provided.`}
+          >
             {seenBy.map((reader) => (
               <Avatar
                 key={reader.id}
-                aria-label={`Seen by ${reader.username}`}
+                title={`Seen by ${reader.username}. Read time is not available.`}
+                aria-label={`Seen by ${reader.username}; read time is not available`}
                 alt=""
                 fallback={initials(reader.username) || "?"}
                 size="sm"

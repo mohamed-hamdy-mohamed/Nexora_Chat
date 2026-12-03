@@ -98,7 +98,12 @@ export function ChatThreadPage() {
       onLoadMoreMessages={() => {
         void messagesQuery.fetchNextPage();
       }}
-      onSendMessage={(text) => sendMessageMutation.mutateAsync(text)}
+      onSendMessage={(text) =>
+        sendMessageMutation.mutateAsync({ type: "text", text })
+      }
+      onSendAudio={(blob, durationSec) =>
+        sendMessageMutation.mutateAsync({ type: "audio", blob, durationSec })
+      }
       isSendingMessage={sendMessageMutation.isPending}
       sendMessageError={
         sendMessageMutation.isError

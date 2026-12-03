@@ -12,7 +12,9 @@ function toChatMessage(
     id: message.id,
     conversationId: message.conversationId,
     direction: message.senderId === currentUserId ? "outgoing" : "incoming",
+    type: message.type === "audio" ? "audio" : "text",
     body: message.text,
+    audio: message.type === "audio" ? (message.audio ?? null) : null,
     sentAt: message.createdAt,
     senderId: message.senderId,
   };
