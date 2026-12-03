@@ -28,37 +28,37 @@
 @property --background {
   syntax: "<color>";
   inherits: true;
-  initial-value: #f8f0fc;
+  initial-value: #e4ebf3;
 }
 @property --foreground {
   syntax: "<color>";
   inherits: true;
-  initial-value: #292333;
+  initial-value: #0a1024;
 }
 @property --surface {
   syntax: "<color>";
   inherits: true;
-  initial-value: #fff8ff;
+  initial-value: #f4f7fb;
 }
 @property --surface-elevated {
   syntax: "<color>";
   inherits: true;
-  initial-value: #fff8ff;
+  initial-value: #f8fafc;
 }
 @property --header-surface {
   syntax: "<color>";
   inherits: true;
-  initial-value: #c49acb;
+  initial-value: #d5e0ec;
 }
 @property --header-foreground {
   syntax: "<color>";
   inherits: true;
-  initial-value: #292333;
+  initial-value: #0a1024;
 }
 @property --primary {
   syntax: "<color>";
   inherits: true;
-  initial-value: #92549f;
+  initial-value: #2c4cb5;
 }
 @property --primary-foreground {
   syntax: "<color>";
@@ -68,37 +68,52 @@
 @property --primary-hover {
   syntax: "<color>";
   inherits: true;
-  initial-value: #7e438c;
+  initial-value: #243f96;
+}
+@property --hover {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #d7e2ee;
+}
+@property --focus {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #2c4cb5;
+}
+@property --overlay {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgb(10 16 36 / 0.4);
 }
 @property --secondary {
   syntax: "<color>";
   inherits: true;
-  initial-value: #e7c9eb;
+  initial-value: #d7e2ee;
 }
 @property --secondary-foreground {
   syntax: "<color>";
   inherits: true;
-  initial-value: #292333;
+  initial-value: #0a1024;
 }
 @property --muted {
   syntax: "<color>";
   inherits: true;
-  initial-value: #fff8ff;
+  initial-value: #dde6f0;
 }
 @property --muted-foreground {
   syntax: "<color>";
   inherits: true;
-  initial-value: #817587;
+  initial-value: #44536c;
 }
 @property --accent {
   syntax: "<color>";
   inherits: true;
-  initial-value: #d7b2de;
+  initial-value: #5a7ad4;
 }
 @property --destructive {
   syntax: "<color>";
   inherits: true;
-  initial-value: #b42318;
+  initial-value: #b91c1c;
 }
 @property --destructive-foreground {
   syntax: "<color>";
@@ -108,52 +123,142 @@
 @property --border {
   syntax: "<color>";
   inherits: true;
-  initial-value: #e9ddec;
+  initial-value: #b4c3d6;
 }
 @property --chat-background {
   syntax: "<color>";
   inherits: true;
-  initial-value: #172b49;
+  initial-value: #e4ebf3;
 }
 @property --conversation-active {
   syntax: "<color>";
   inherits: true;
-  initial-value: #92549f;
+  initial-value: #2c4cb5;
 }
 @property --message-incoming {
   syntax: "<color>";
   inherits: true;
-  initial-value: #ffffff;
+  initial-value: #f7f9fc;
+}
+@property --message-incoming-foreground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0a1024;
 }
 @property --message-outgoing {
   syntax: "<color>";
   inherits: true;
-  initial-value: #92549f;
+  initial-value: #2c4cb5;
 }
 @property --message-outgoing-foreground {
   syntax: "<color>";
   inherits: true;
   initial-value: #ffffff;
 }
+@property --message-text {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0a1024;
+}
+@property --message-timestamp {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #44536c;
+}
+@property --message-timestamp-outgoing {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e8eef6;
+}
+@property --message-status {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #2c4cb5;
+}
+@property --read-receipt {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #2c4cb5;
+}
+@property --composer {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f4f7fb;
+}
+@property --composer-foreground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0a1024;
+}
+@property --composer-border {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #b4c3d6;
+}
+@property --recording {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #b91c1c;
+}
+@property --waveform {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #2c4cb5;
+}
+@property --playback {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #2c4cb5;
+}
+@property --upload-progress {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #2c4cb5;
+}
+@property --status-online {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #15803d;
+}
+@property --status-offline {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #64748b;
+}
+@property --status-success {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #15803d;
+}
+@property --status-warning {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #b45309;
+}
+@property --status-error {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #b91c1c;
+}
 @property --sidebar-accent {
   syntax: "<color>";
   inherits: true;
-  initial-value: #e7c9eb;
+  initial-value: #e4eafc;
 }
 @property --chart-2 {
   syntax: "<color>";
   inherits: true;
-  initial-value: #a96ab5;
+  initial-value: #3155d9;
 }
 @property --chart-3 {
   syntax: "<color>";
   inherits: true;
-  initial-value: #c49acb;
+  initial-value: #668bff;
 }
 @property --chart-4 {
   syntax: "<color>";
   inherits: true;
-  initial-value: #d7b2de;
+  initial-value: #45d9f5;
 }
 
 @theme inline {
@@ -170,6 +275,9 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
+  --color-hover: var(--hover);
+  --color-focus: var(--focus);
+  --color-overlay: var(--overlay);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -187,6 +295,23 @@
   --color-message-incoming-foreground: var(--message-incoming-foreground);
   --color-message-outgoing: var(--message-outgoing);
   --color-message-outgoing-foreground: var(--message-outgoing-foreground);
+  --color-message-text: var(--message-text);
+  --color-message-timestamp: var(--message-timestamp);
+  --color-message-timestamp-outgoing: var(--message-timestamp-outgoing);
+  --color-message-status: var(--message-status);
+  --color-read-receipt: var(--read-receipt);
+  --color-composer: var(--composer);
+  --color-composer-foreground: var(--composer-foreground);
+  --color-composer-border: var(--composer-border);
+  --color-recording: var(--recording);
+  --color-waveform: var(--waveform);
+  --color-playback: var(--playback);
+  --color-upload-progress: var(--upload-progress);
+  --color-status-online: var(--status-online);
+  --color-status-offline: var(--status-offline);
+  --color-status-success: var(--status-success);
+  --color-status-warning: var(--status-warning);
+  --color-status-error: var(--status-error);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -226,36 +351,56 @@
 :root {
   color-scheme: light;
 
-  --background: #f8f0fc;
-  --foreground: #292333;
-  --surface: #fff8ff;
-  --surface-elevated: var(--surface);
-  --header-surface: #c49acb;
+  --background: #e4ebf3;
+  --foreground: #0a1024;
+  --surface: #f4f7fb;
+  --surface-elevated: #f8fafc;
+  --header-surface: #d5e0ec;
   --header-foreground: var(--foreground);
   --card: var(--surface);
   --card-foreground: var(--foreground);
   --popover: var(--surface-elevated);
   --popover-foreground: var(--foreground);
-  --primary: #92549f;
+  --primary: #2c4cb5;
   --primary-foreground: #ffffff;
-  --primary-hover: #7e438c;
-  --secondary: #e7c9eb;
+  --primary-hover: #243f96;
+  --hover: #d7e2ee;
+  --focus: var(--primary);
+  --overlay: rgb(10 16 36 / 0.4);
+  --secondary: #d7e2ee;
   --secondary-foreground: var(--foreground);
-  --muted: var(--surface);
-  --muted-foreground: #817587;
-  --accent: #d7b2de;
-  --accent-foreground: var(--foreground);
-  --destructive: #b42318;
+  --muted: #dde6f0;
+  --muted-foreground: #44536c;
+  --accent: #5a7ad4;
+  --accent-foreground: #0a1024;
+  --destructive: #b91c1c;
   --destructive-foreground: #ffffff;
-  --border: #e9ddec;
+  --border: #b4c3d6;
   --input: var(--border);
-  --ring: var(--primary);
-  --chat-background: #172b49;
+  --ring: var(--focus);
+  --chat-background: #e4ebf3;
   --conversation-active: var(--primary);
-  --message-incoming: #ffffff;
-  --message-incoming-foreground: var(--foreground);
-  --message-outgoing: #92549f;
+  --message-incoming: #f7f9fc;
+  --message-incoming-foreground: var(--message-text);
+  --message-outgoing: var(--primary);
   --message-outgoing-foreground: #ffffff;
+  --message-text: var(--foreground);
+  --message-timestamp: var(--muted-foreground);
+  --message-timestamp-outgoing: #e8eef6;
+  --message-status: var(--primary);
+  --read-receipt: var(--message-status);
+  --composer: var(--surface);
+  --composer-foreground: var(--foreground);
+  --composer-border: var(--border);
+  --recording: var(--destructive);
+  --waveform: var(--primary);
+  --playback: var(--primary);
+  --upload-progress: #2c4cb5;
+  --status-online: #4ade80;
+  --status-offline: #586781;
+  --status-success: #15803d;
+  --status-warning: #b45309;
+  --status-error: #b91c1c;
   --sidebar: var(--background);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
@@ -265,10 +410,10 @@
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
   --surface-sidebar: var(--sidebar);
-  --chat-night: #101a34;
-  --chat-night-mid: #29304e;
-  --chat-wall-purple: #51405f;
-  --chat-wall-pink: #d899b0;
+  --chat-night: #c9d8e8;
+  --chat-night-mid: #d3e0ec;
+  --chat-wall-purple: #c5d6e8;
+  --chat-wall-pink: #e3ebf4;
   --chat-wallpaper: linear-gradient(
     180deg,
     var(--chat-night) 0%,
@@ -280,7 +425,7 @@
   --chart-2: var(--message-outgoing);
   --chart-3: var(--header-surface);
   --chart-4: var(--accent);
-  --chart-5: #765080;
+  --chart-5: #243f96;
 
   --radius: 0.625rem;
   --radius-bubble: 1.125rem;
@@ -306,17 +451,17 @@
   --layout-reading: 40rem;
   --layout-message: 36rem;
 
-  --elevation-2xs: 0 1px rgb(41 35 51 / 0.05);
-  --elevation-xs: 0 1px 2px 0 rgb(41 35 51 / 0.06);
+  --elevation-2xs: 0 1px rgb(10 16 36 / 0.05);
+  --elevation-xs: 0 1px 2px 0 rgb(10 16 36 / 0.06);
   --elevation-sm:
-    0 1px 3px 0 rgb(41 35 51 / 0.08), 0 1px 2px -1px rgb(41 35 51 / 0.05);
+    0 1px 3px 0 rgb(10 16 36 / 0.08), 0 1px 2px -1px rgb(10 16 36 / 0.05);
   --elevation-md:
-    0 4px 8px -2px rgb(41 35 51 / 0.1), 0 2px 4px -2px rgb(41 35 51 / 0.06);
+    0 4px 8px -2px rgb(10 16 36 / 0.1), 0 2px 4px -2px rgb(10 16 36 / 0.06);
   --elevation-lg:
-    0 12px 20px -6px rgb(41 35 51 / 0.12), 0 4px 8px -4px rgb(41 35 51 / 0.06);
+    0 12px 20px -6px rgb(10 16 36 / 0.12), 0 4px 8px -4px rgb(10 16 36 / 0.06);
   --elevation-xl:
-    0 20px 32px -8px rgb(41 35 51 / 0.16), 0 8px 12px -6px rgb(41 35 51 / 0.08);
-  --elevation-2xl: 0 28px 56px -16px rgb(41 35 51 / 0.28);
+    0 20px 32px -8px rgb(10 16 36 / 0.16), 0 8px 12px -6px rgb(10 16 36 / 0.08);
+  --elevation-2xl: 0 28px 56px -16px rgb(10 16 36 / 0.28);
 
   --weight-body: 400;
   --weight-ui: 500;
@@ -340,36 +485,67 @@
 .dark {
   color-scheme: dark;
 
-  --background: #17121f;
-  --foreground: #f8f2fa;
-  --surface: #241b2d;
-  --surface-elevated: #382841;
+  --background: #0a1024;
+  --foreground: #f2f5ff;
+  --surface: #17264a;
+  --surface-elevated: #20345f;
   --header-surface: var(--surface-elevated);
   --header-foreground: var(--foreground);
   --card: var(--surface);
   --card-foreground: var(--foreground);
   --popover: var(--surface-elevated);
   --popover-foreground: var(--foreground);
-  --primary: #c49acb;
-  --primary-foreground: var(--background);
-  --primary-hover: #d7b2de;
-  --secondary: #92549f;
-  --secondary-foreground: #ffffff;
-  --accent-foreground: var(--foreground);
-  --muted: var(--surface-elevated);
-  --muted-foreground: #b6a9bc;
-  --accent: #765080;
-  --destructive: #f87171;
-  --destructive-foreground: var(--background);
-  --border: #44354c;
+  --primary: #668bff;
+  --primary-foreground: #0a1024;
+  --primary-hover: #45d9f5;
+  --hover: #243862;
+  --focus: #45d9f5;
+  --overlay: rgb(0 0 0 / 0.56);
+  --secondary: #243862;
+  --secondary-foreground: #f2f5ff;
+  --accent-foreground: #0a1024;
+  --muted: #1d2d52;
+  --muted-foreground: #b7c7ef;
+  --accent: #45d9f5;
+  --destructive: #fca5a5;
+  --destructive-foreground: #0a1024;
+  --border: #6276a3;
   --input: var(--border);
-  --ring: var(--primary);
-  --chat-background: #111c31;
+  --ring: var(--focus);
+  --chat-background: #0a1024;
   --conversation-active: var(--primary);
-  --message-incoming: var(--surface-elevated);
-  --message-incoming-foreground: var(--foreground);
-  --message-outgoing: var(--secondary);
+  --message-incoming: var(--surface);
+  --message-incoming-foreground: var(--message-text);
+  --message-outgoing: #3155d9;
   --message-outgoing-foreground: #ffffff;
+  --message-text: var(--foreground);
+  --message-timestamp: var(--muted-foreground);
+  --message-timestamp-outgoing: #f2f5ff;
+  --message-status: #45d9f5;
+  --read-receipt: var(--message-status);
+  --composer: var(--surface);
+  --composer-foreground: var(--foreground);
+  --composer-border: var(--border);
+  --recording: #fca5a5;
+  --waveform: #45d9f5;
+  --playback: #45d9f5;
+  --upload-progress: #668bff;
+  --status-online: #4ade80;
+  --status-offline: #b7c7ef;
+  --status-success: #4ade80;
+  --status-warning: #fbbf24;
+  --status-error: #fda4af;
+  --chat-night: #0a1024;
+  --chat-night-mid: #111e3b;
+  --chat-wall-purple: #17264a;
+  --chat-wall-pink: #1c2e5b;
+  --chat-wallpaper: linear-gradient(
+    180deg,
+    var(--chat-night) 0%,
+    var(--chat-night-mid) 42%,
+    var(--chat-wall-purple) 74%,
+    var(--chat-wall-pink) 100%
+  );
   --sidebar: var(--surface);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
@@ -381,7 +557,7 @@
   --surface-sidebar: var(--sidebar);
   --chart-1: var(--primary);
   --chart-2: var(--primary-hover);
-  --chart-3: #a96ab5;
+  --chart-3: #45d9f5;
   --chart-4: var(--secondary);
 
   --elevation-2xs: 0 1px rgb(0 0 0 / 0.4);

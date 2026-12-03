@@ -74,7 +74,9 @@ export function ChatHeader({ conversation }: ChatHeaderProps) {
                 aria-label={`${title} is ${anotherUser.isOnline ? "online" : "offline"}`}
                 className={cn(
                   "absolute bottom-0 right-0 size-3 rounded-full border-2 border-background",
-                  anotherUser.isOnline ? "bg-emerald-500" : "bg-gray-400",
+                  anotherUser.isOnline
+                    ? "bg-status-online"
+                    : "bg-status-offline",
                 )}
               />
             </span>

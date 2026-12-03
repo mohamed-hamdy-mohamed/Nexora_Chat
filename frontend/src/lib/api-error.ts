@@ -75,6 +75,11 @@ export function readFirstValidationMessage(value: unknown): string | null {
 const fallbackMessage = "Something went wrong.";
 
 export function getErrorMessage(error: unknown) {
+  if (error instanceof Error && !axios.isAxiosError(error)) {
+    const message = error.message.trim();
+    if (message) return message;
+  }
+
   const failure = readAxiosError(error);
   if (failure.type !== "response" || !isRecord(failure.data)) {
     return fallbackMessage;

@@ -89,8 +89,8 @@ export function ConversationListItem({
               className={cn(
                 "absolute bottom-0 right-0 size-3 rounded-full border-2 border-background",
                 conversation.anotherUser.isOnline
-                  ? "bg-emerald-500"
-                  : "bg-gray-400",
+                  ? "bg-status-online"
+                  : "bg-status-offline",
               )}
             />
           ) : null}

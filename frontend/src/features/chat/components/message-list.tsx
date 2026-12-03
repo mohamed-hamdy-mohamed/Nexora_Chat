@@ -74,7 +74,10 @@ export function MessageList({
         role="status"
         className="chat-wallpaper flex min-h-0 flex-1 items-center justify-center"
       >
-        <Spinner className="text-white" label="Loading messages" />
+        <Spinner
+          className="text-foreground dark:text-white"
+          label="Loading messages"
+        />
       </div>
     );
   }
@@ -85,7 +88,9 @@ export function MessageList({
         role="alert"
         className="chat-wallpaper flex min-h-0 flex-1 flex-col items-center justify-center px-6 text-center"
       >
-        <p className="max-w-xs text-sm text-white/70">{errorMessage}</p>
+        <p className="max-w-xs text-sm text-foreground/70 dark:text-white/70">
+          {errorMessage}
+        </p>
         {onRetry ? (
           <Button
             type="button"
@@ -119,7 +124,7 @@ export function MessageList({
               type="button"
               variant="ghost"
               size="sm"
-              className="text-white/70"
+              className="text-foreground/70 dark:text-white/70"
               disabled={isLoadingMore}
               onClick={onLoadMore}
             >
@@ -132,7 +137,7 @@ export function MessageList({
           </div>
         ) : null}
         {groups.length === 0 ? (
-          <p className="flex flex-1 items-center justify-center px-6 text-center text-sm text-white/65">
+          <p className="flex flex-1 items-center justify-center px-6 text-center text-sm text-foreground/65 dark:text-white/65">
             {isGroup
               ? `No messages in the ${title} group yet.`
               : `No messages with ${title} yet.`}
@@ -148,6 +153,7 @@ export function MessageList({
                       key={message.id}
                       message={message}
                       senderLabel={messageSenderLabel(conversation, message)}
+                      isGroup={isGroup}
                       seenBy={seenByMessageId.get(message.id)}
                     />
                   ))}

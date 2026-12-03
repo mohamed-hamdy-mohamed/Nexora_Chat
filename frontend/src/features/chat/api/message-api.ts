@@ -67,10 +67,17 @@ export async function sendAudioMessage(
   formData.append("folder", signature.folder);
   formData.append("signature", signature.signature);
 
-  const uploadResponse = await fetch(
-    `https://api.cloudinary.com/v1_1/${encodeURIComponent(signature.cloudName)}/video/upload`,
-    { method: "POST", body: formData },
-  );
+  let uploadResponse: Response;
+  try {
+    uploadResponse = await fetch(
+      `https://api.cloudinary.com/v1_1/${encodeURIComponent(signature.cloudName)}/video/upload`,
+      { method: "POST", body: formData },
+    );
+  } catch {
+    throw new Error(
+      "Could not upload the voice message. Check your connection and try again.",
+    );
+  }
   if (!uploadResponse.ok) {
     throw new Error("Audio upload failed. Please try again.");
   }

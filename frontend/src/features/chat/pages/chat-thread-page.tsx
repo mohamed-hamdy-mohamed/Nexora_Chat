@@ -137,7 +137,7 @@ function ChatThreadStatus({
           variant="ghost"
           size="icon"
           nativeButton={false}
-          className="shrink-0 text-white hover:bg-white/10"
+          className="shrink-0 text-foreground hover:bg-foreground/10 dark:text-white dark:hover:bg-white/10"
           aria-label="Back to conversations"
           render={<Link to={chatPaths.home} />}
         >
@@ -146,10 +146,16 @@ function ChatThreadStatus({
       </div>
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 pb-16 text-center">
         {pending ? (
-          <Spinner className="text-white" label="Loading conversation" />
+          <Spinner
+            className="text-foreground dark:text-white"
+            label="Loading conversation"
+          />
         ) : (
           <>
-            <p role="alert" className="max-w-xs text-sm text-white/70">
+            <p
+              role="alert"
+              className="max-w-xs text-sm text-foreground/70 dark:text-white/70"
+            >
               {message}
             </p>
             {onRetry ? (

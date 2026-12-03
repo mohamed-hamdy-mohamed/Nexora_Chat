@@ -124,11 +124,17 @@
       transition-property:
         --background, --foreground, --surface, --surface-elevated,
         --header-surface, --header-foreground, --primary, --primary-foreground,
-        --primary-hover, --conversation-active, --secondary,
+        --primary-hover, --hover, --focus, --overlay, --conversation-active,
+        --secondary,
         --secondary-foreground, --muted, --muted-foreground, --accent,
         --destructive, --destructive-foreground, --border, --chat-background,
-        --message-incoming, --message-outgoing, --message-outgoing-foreground,
-        --sidebar-accent, --chart-2, --chart-3, --chart-4;
+        --message-incoming, --message-incoming-foreground, --message-outgoing,
+        --message-outgoing-foreground, --message-text, --message-timestamp,
+        --message-timestamp-outgoing, --message-status, --read-receipt, --composer,
+        --composer-foreground, --composer-border, --recording, --waveform,
+        --playback, --upload-progress, --status-online, --status-offline,
+        --status-success, --status-warning, --status-error, --sidebar-accent,
+        --chart-2, --chart-3, --chart-4;
       transition-duration: var(--motion-theme);
       transition-timing-function: var(--motion-ease);
     }

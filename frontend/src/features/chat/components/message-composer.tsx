@@ -11,12 +11,11 @@ import {
   LoaderCircle,
   Mic,
   Paperclip,
-  RotateCcw,
+  Pause,
   Send,
-  Square,
   Trash2,
-  X,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button, Textarea } from "@/shared/components";
 import { connectSocket } from "@/shared/socket/socket";
 import {
@@ -26,6 +25,17 @@ import {
 
 const typingPauseMs = 2000;
 const typingHeartbeatMs = 2000;
+const maxRecordingSec = 300;
+const recordingMeterBars = 36;
+const sendActionClassName =
+  "rounded-full bg-[#00a884] text-white shadow-sm hover:bg-[#008f72] dark:bg-[#00a884] dark:text-white dark:hover:bg-[#008f72]";
+
+function emptyRecordingLevels() {
+  return Array.from({ length: recordingMeterBars }, (_, index) => ({
+    id: index,
+    value: 0.16,
+  }));
+}
 
 type MessageComposerProps = {
   conversationName: string;
@@ -56,12 +66,18 @@ export function MessageComposer({
   const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const previewUrlRef = useRef<string | null>(null);
   const discardRecordingRef = useRef(false);
+  const sendOnStopRef = useRef(false);
+  const sendLockRef = useRef(false);
   const recordingGenerationRef = useRef(0);
   const mountedRef = useRef(true);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const recordingLevelIdRef = useRef(recordingMeterBars);
   const [isRecording, setIsRecording] = useState(false);
   const [isPreparingRecording, setIsPreparingRecording] = useState(false);
   const [isSendingAudio, setIsSendingAudio] = useState(false);
   const [recordingElapsedSec, setRecordingElapsedSec] = useState(0);
+  const [recordingLevels, setRecordingLevels] = useState(emptyRecordingLevels);
   const [recordedAudio, setRecordedAudio] = useState<{
     blob: Blob;
     url: string;
@@ -77,9 +93,58 @@ export function MessageComposer({
     }
   }
 
+  function closeRecordingMonitor() {
+    analyserRef.current = null;
+    const context = audioContextRef.current;
+    audioContextRef.current = null;
+    if (context && context.state !== "closed") {
+      void context.close().catch(() => undefined);
+    }
+  }
+
   function stopMediaStream(stream = streamRef.current) {
     stream?.getTracks().forEach((track) => track.stop());
     if (streamRef.current === stream) streamRef.current = null;
+    closeRecordingMonitor();
+  }
+
+  function resetRecordingLevels() {
+    recordingLevelIdRef.current = recordingMeterBars;
+    setRecordingLevels(emptyRecordingLevels());
+  }
+
+  function startRecordingMonitor(stream: MediaStream) {
+    closeRecordingMonitor();
+    if (typeof AudioContext === "undefined") return;
+
+    try {
+      const context = new AudioContext();
+      const source = context.createMediaStreamSource(stream);
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.65;
+      source.connect(analyser);
+      audioContextRef.current = context;
+      analyserRef.current = analyser;
+      void context.resume().catch(() => undefined);
+    } catch {
+      closeRecordingMonitor();
+    }
+  }
+
+  function sampleRecordingLevel() {
+    const analyser = analyserRef.current;
+    if (!analyser) return;
+
+    const samples = new Uint8Array(analyser.fftSize);
+    analyser.getByteTimeDomainData(samples);
+    let peak = 0;
+    for (let index = 0; index < samples.length; index += 1) {
+      peak = Math.max(peak, Math.abs(samples[index] - 128) / 128);
+    }
+    const value = Math.max(0.16, Math.min(1, peak));
+    const id = recordingLevelIdRef.current++;
+    setRecordingLevels((current) => [...current.slice(1), { id, value }]);
   }
 
   function clearRecordedAudio() {
@@ -101,6 +166,12 @@ export function MessageComposer({
     if (name === "NotReadableError") {
       return "The microphone is unavailable. Check that it isn't being used by another app.";
     }
+    if (name === "SecurityError") {
+      return "Microphone access is blocked. Open Nexora over a secure connection and try again.";
+    }
+    if (error instanceof Error && error.name === "Error" && error.message.trim()) {
+      return error.message.trim();
+    }
     return "Could not start audio recording. Please try again.";
   }
 
@@ -112,6 +183,8 @@ export function MessageComposer({
     setRecordingElapsedSec(0);
     setIsPreparingRecording(true);
     discardRecordingRef.current = false;
+    sendOnStopRef.current = false;
+    resetRecordingLevels();
 
     try {
       if (
@@ -128,6 +201,7 @@ export function MessageComposer({
         return;
       }
       streamRef.current = stream;
+      startRecordingMonitor(stream);
       const generation = ++recordingGenerationRef.current;
       const chunks: Blob[] = [];
 
@@ -147,6 +221,7 @@ export function MessageComposer({
         if (event.data.size > 0) chunks.push(event.data);
       };
       recorder.onerror = () => {
+        sendOnStopRef.current = false;
         stopMediaStream(stream);
         if (generation !== recordingGenerationRef.current) return;
         discardRecordingRef.current = true;
@@ -158,6 +233,8 @@ export function MessageComposer({
         }
       };
       recorder.onstop = () => {
+        const shouldSend = sendOnStopRef.current;
+        sendOnStopRef.current = false;
         stopMediaStream(stream);
         if (recorderRef.current === recorder) recorderRef.current = null;
         if (generation !== recordingGenerationRef.current) return;
@@ -167,7 +244,10 @@ export function MessageComposer({
         }
 
         const elapsedSec = (Date.now() - recordingStartedAtRef.current) / 1000;
-        const durationSec = Math.min(300, Math.round(elapsedSec * 10) / 10);
+        const durationSec = Math.min(
+          maxRecordingSec,
+          Math.round(elapsedSec * 10) / 10,
+        );
         const blob = new Blob(chunks, {
           type: recorder.mimeType || chunks[0]?.type || "audio/webm",
         });
@@ -186,15 +266,17 @@ export function MessageComposer({
         const url = URL.createObjectURL(blob);
         previewUrlRef.current = url;
         setRecordedAudio({ blob, url, durationSec });
+        if (shouldSend) sendRecordedBlob(blob, durationSec);
       };
 
       recorder.start(250);
       setIsRecording(true);
       recordingTimerRef.current = setInterval(() => {
         const elapsed = (Date.now() - recordingStartedAtRef.current) / 1000;
-        setRecordingElapsedSec(Math.min(300, elapsed));
-        if (elapsed >= 300) stopRecording();
-      }, 250);
+        setRecordingElapsedSec(Math.min(maxRecordingSec, elapsed));
+        sampleRecordingLevel();
+        if (elapsed >= maxRecordingSec) stopRecording();
+      }, 100);
     } catch (error) {
       clearRecordingTimer();
       stopMediaStream();
@@ -208,12 +290,14 @@ export function MessageComposer({
     }
   }
 
-  function stopRecording() {
+  function stopRecording(options?: { send?: boolean }) {
+    sendOnStopRef.current = Boolean(options?.send);
     clearRecordingTimer();
     const recorder = recorderRef.current;
     if (recorder?.state === "recording") {
       recorder.stop();
     } else {
+      sendOnStopRef.current = false;
       setIsRecording(false);
       stopMediaStream();
     }
@@ -222,6 +306,7 @@ export function MessageComposer({
   function discardRecording() {
     recordingGenerationRef.current += 1;
     discardRecordingRef.current = true;
+    sendOnStopRef.current = false;
     clearRecordingTimer();
     if (recorderRef.current?.state === "recording") {
       recorderRef.current.stop();
@@ -234,13 +319,14 @@ export function MessageComposer({
     setRecordingError(null);
   }
 
-  function handleSendAudio() {
-    if (!recordedAudio || isSending || isSendingAudio) return;
+  function sendRecordedBlob(blob: Blob, durationSec: number) {
+    if (sendLockRef.current || isSending || isSendingAudio) return;
 
+    sendLockRef.current = true;
     setIsSendingAudio(true);
     setRecordingError(null);
     void Promise.resolve()
-      .then(() => onSendAudio(recordedAudio.blob, recordedAudio.durationSec))
+      .then(() => onSendAudio(blob, durationSec))
       .then(() => {
         if (!mountedRef.current) return;
         clearRecordedAudio();
@@ -248,8 +334,14 @@ export function MessageComposer({
       })
       .catch(() => undefined)
       .finally(() => {
+        sendLockRef.current = false;
         if (mountedRef.current) setIsSendingAudio(false);
       });
+  }
+
+  function handleSendAudio() {
+    if (!recordedAudio || isSending || isSendingAudio) return;
+    sendRecordedBlob(recordedAudio.blob, recordedAudio.durationSec);
   }
 
   function stopTyping() {
@@ -316,6 +408,7 @@ export function MessageComposer({
         recorderRef.current.stop();
       }
       streamRef.current?.getTracks().forEach((track) => track.stop());
+      closeRecordingMonitor();
       if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
     };
   }, []);
@@ -341,6 +434,7 @@ export function MessageComposer({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isRecording || recordedAudio || isSendingAudio) return;
     const text = draft.trim();
     if (!text || isSending) return;
 
@@ -366,105 +460,141 @@ export function MessageComposer({
       data-slot="message-composer"
       data-conversation-id={conversationId}
       className="chat-wallpaper shrink-0 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6"
+      aria-busy={isPreparingRecording || isSendingAudio}
       onSubmit={handleSubmit}
     >
-      <div className="relative flex w-full items-end gap-1 rounded-xl bg-surface p-1 shadow-xl focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
+      <div
+        className={cn(
+          "relative flex w-full gap-1 rounded-xl bg-composer p-1 text-composer-foreground shadow-xl focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring",
+          isRecording || recordedAudio ? "items-center" : "items-end",
+        )}
+      >
         {isRecording ? (
-          <>
-            <div
-              role="status"
-              aria-live="polite"
-              className="flex min-w-0 flex-1 items-center gap-2 px-2 py-2"
+          <div className="flex min-h-10 w-full items-center gap-1 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              title="Delete recording"
+              aria-label="Delete recording"
+              className="size-9 shrink-0 rounded-full text-destructive hover:bg-destructive/10 hover:text-destructive"
+              onClick={discardRecording}
             >
-              <span className="relative flex size-3 shrink-0">
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-destructive opacity-60" />
-                <span className="relative inline-flex size-3 rounded-full bg-destructive" />
+              <Trash2 aria-hidden="true" />
+            </Button>
+            <div className="flex min-w-0 flex-1 items-center gap-2 px-0.5">
+              <span className="relative flex size-2.5 shrink-0" aria-hidden="true">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-recording opacity-60" />
+                <span className="relative inline-flex size-2.5 rounded-full bg-recording" />
               </span>
-              <span className="text-sm font-medium">Recording</span>
-              <time className="text-sm tabular-nums text-muted-foreground">
+              <time
+                role="timer"
+                className={cn(
+                  "w-10 shrink-0 text-sm font-medium tabular-nums",
+                  recordingElapsedSec >= 270
+                    ? "text-recording"
+                    : "text-foreground",
+                )}
+              >
                 {formatAudioDuration(recordingElapsedSec)}
               </time>
+              <span className="sr-only">Recording voice message</span>
+              <span
+                aria-hidden="true"
+                className="flex h-8 min-w-0 flex-1 items-center justify-end gap-[2px] overflow-hidden"
+              >
+                {recordingLevels.map((level) => (
+                  <span
+                    key={level.id}
+                    className="w-0.5 shrink-0 rounded-full bg-waveform"
+                    style={{
+                      height: `${Math.round(Math.max(0.18, level.value) * 100)}%`,
+                    }}
+                  />
+                ))}
+              </span>
             </div>
             <Button
               type="button"
               variant="ghost"
-              size="icon-sm"
-              title="Cancel recording"
-              aria-label="Cancel recording"
-              className="mb-0.5 rounded-xl text-muted-foreground hover:bg-accent"
-              onClick={discardRecording}
+              size="icon"
+              title="Stop and preview"
+              aria-label="Stop and preview voice message"
+              className="size-9 shrink-0 rounded-full text-muted-foreground hover:bg-accent"
+              onClick={() => stopRecording()}
             >
-              <X aria-hidden="true" />
+              <Pause aria-hidden="true" />
             </Button>
             <Button
               type="button"
-              variant="secondary"
-              size="icon-sm"
-              title="Stop recording"
-              aria-label="Stop recording"
-              className="mb-0.5 mr-0.5 rounded-xl"
-              onClick={stopRecording}
+              size="icon"
+              title="Send voice message"
+              aria-label="Send voice message"
+              className={cn(
+                sendActionClassName,
+                "mr-0.5 size-10 shrink-0",
+              )}
+              disabled={recordingElapsedSec < 0.5 || isSendingAudio}
+              onClick={() => stopRecording({ send: true })}
             >
-              <Square aria-hidden="true" />
+              <Send aria-hidden="true" className="size-5 fill-current" />
             </Button>
-          </>
+          </div>
         ) : recordedAudio ? (
-          <div className="flex min-w-0 flex-1 flex-col gap-1 px-2 py-1">
+          <div className="flex min-h-10 w-full items-center gap-1 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200 sm:gap-1.5">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              title="Delete recording"
+              aria-label="Delete recording"
+              className="size-9 shrink-0 rounded-full text-destructive hover:bg-destructive/10 hover:text-destructive"
+              disabled={isSendingAudio || isSending}
+              onClick={discardRecording}
+            >
+              <Trash2 aria-hidden="true" />
+            </Button>
             <AudioMessagePlayer
               key={recordedAudio.url}
               src={recordedAudio.url}
               durationSec={recordedAudio.durationSec}
-              className="px-1"
+              tone="incoming"
+              compact
+              className="min-w-0 flex-1"
             />
-            <div className="flex items-center justify-between gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                title="Discard recording"
-                aria-label="Discard recording"
-                className="rounded-xl text-muted-foreground hover:bg-accent"
-                disabled={isSendingAudio}
-                onClick={discardRecording}
-              >
-                <Trash2 aria-hidden="true" />
-              </Button>
-              <div className="flex items-center gap-1">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon-sm"
-                  title="Record again"
-                  aria-label="Record again"
-                  className="rounded-xl"
-                  disabled={isSendingAudio || isSending}
-                  onClick={() => {
-                    clearRecordedAudio();
-                    void startRecording();
-                  }}
-                >
-                  <RotateCcw aria-hidden="true" />
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  aria-label="Send voice message"
-                  className="rounded-xl"
-                  disabled={isSendingAudio || isSending}
-                  aria-busy={isSendingAudio || isSending}
-                  onClick={handleSendAudio}
-                >
-                  {isSendingAudio || isSending ? (
-                    <LoaderCircle aria-hidden="true" className="animate-spin" />
-                  ) : (
-                    <Send aria-hidden="true" />
-                  )}
-                  <span>
-                    {isSendingAudio || isSending ? "Uploading" : "Send"}
-                  </span>
-                </Button>
-              </div>
-            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              title="Record again"
+              aria-label="Record again"
+              className="size-9 shrink-0 rounded-full text-muted-foreground hover:bg-accent"
+              disabled={isSendingAudio || isSending}
+              onClick={() => {
+                clearRecordedAudio();
+                void startRecording();
+              }}
+            >
+              <Mic aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              size="icon"
+              aria-label={
+                isSendingAudio ? "Uploading voice message" : "Send voice message"
+              }
+              title={isSendingAudio ? "Uploading" : "Send voice message"}
+              className={cn(sendActionClassName, "mr-0.5 size-10 shrink-0")}
+              disabled={isSendingAudio || isSending}
+              aria-busy={isSendingAudio}
+              onClick={handleSendAudio}
+            >
+              {isSendingAudio ? (
+                <LoaderCircle aria-hidden="true" className="size-5 animate-spin" />
+              ) : (
+                <Send aria-hidden="true" className="size-5 fill-current" />
+              )}
+            </Button>
           </div>
         ) : (
           <>
@@ -498,39 +628,54 @@ export function MessageComposer({
                 className="min-h-10 max-h-32 min-w-0 flex-1 resize-none rounded-xl border-0 bg-transparent px-3 py-2 text-foreground shadow-none placeholder:text-muted-foreground focus-visible:outline-none"
               />
             </div>
-            <div className="flex shrink-0 items-end gap-1">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label={
-                  isPreparingRecording
-                    ? "Requesting microphone"
-                    : "Record voice message"
-                }
-                className="mb-0.5 size-9 rounded-xl text-muted-foreground hover:bg-accent"
-                disabled={isPreparingRecording || isSending}
-                aria-busy={isPreparingRecording}
-                onClick={() => void startRecording()}
-              >
-                {isPreparingRecording ? (
-                  <LoaderCircle aria-hidden="true" className="animate-spin" />
-                ) : (
-                  <Mic aria-hidden="true" />
-                )}
-              </Button>
-              <Button
-                type="submit"
-                size="icon"
-                aria-label="Send message"
-                disabled={!canSend || isSending}
-                className="mb-0.5 mr-0.5 size-9 shrink-0 rounded-xl"
-              >
-                <Send aria-hidden="true" />
-              </Button>
+            <div className="flex shrink-0 items-end">
+              {canSend && !isPreparingRecording ? (
+                <Button
+                  type="submit"
+                  size="icon"
+                  aria-label="Send message"
+                  disabled={isSending}
+                  className={cn(
+                    sendActionClassName,
+                    "mb-0.5 mr-0.5 size-9 shrink-0",
+                  )}
+                >
+                  <Send aria-hidden="true" className="fill-current" />
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={
+                    isPreparingRecording
+                      ? "Requesting microphone"
+                      : "Record voice message"
+                  }
+                  className="mb-0.5 mr-0.5 size-9 rounded-full text-muted-foreground hover:bg-accent"
+                  disabled={isPreparingRecording || isSending}
+                  aria-busy={isPreparingRecording}
+                  onClick={() => void startRecording()}
+                >
+                  {isPreparingRecording ? (
+                    <LoaderCircle aria-hidden="true" className="animate-spin" />
+                  ) : (
+                    <Mic aria-hidden="true" />
+                  )}
+                </Button>
+              )}
             </div>
           </>
         )}
+        {isSendingAudio ? (
+          <div
+            role="progressbar"
+            aria-label="Uploading voice message"
+            className="pointer-events-none absolute inset-x-3 bottom-0.5 h-0.5 overflow-hidden rounded-full bg-upload-progress/20"
+          >
+            <div className="h-full w-full animate-pulse rounded-full bg-upload-progress" />
+          </div>
+        ) : null}
       </div>
       {recordingError ? (
         <p role="alert" className="mt-2 text-xs text-destructive">

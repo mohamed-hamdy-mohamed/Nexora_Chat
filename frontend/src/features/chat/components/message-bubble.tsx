@@ -4,22 +4,22 @@ import { Avatar } from "@/shared/components";
 import type { ChatMessage } from "../types";
 import { formatMessageTime } from "../lib/message-time";
 import { AudioMessagePlayer } from "./audio-message-player";
+import { SeenReceipts, type SeenReceipt } from "./seen-receipts";
 
-export type SeenReceipt = {
-  id: string;
-  username: string;
-};
+export type { SeenReceipt };
 
 type MessageBubbleProps = {
   message: ChatMessage;
   senderLabel: string;
   seenBy?: readonly SeenReceipt[];
+  isGroup?: boolean;
 };
 
 export function MessageBubble({
   message,
   senderLabel,
   seenBy = [],
+  isGroup = false,
 }: MessageBubbleProps) {
   const isOutgoing = message.direction === "outgoing";
   const isAudio = message.type === "audio";
@@ -47,7 +47,7 @@ export function MessageBubble({
           isAudio
             ? "w-[min(88%,20rem)] max-w-[88%] sm:max-w-[min(60%,38rem)]"
             : "max-w-[min(60%,38rem)]",
-          isOutgoing ? "items-end" : "",
+            isOutgoing ? "items-end" : isAudio ? "items-start" : "",
         )}
       >
         <div
@@ -63,6 +63,7 @@ export function MessageBubble({
               <AudioMessagePlayer
                 src={message.audio.url}
                 durationSec={message.audio.durationSec}
+                tone={isOutgoing ? "outgoing" : "incoming"}
               />
             ) : (
               <p className="text-message">Voice message unavailable</p>
@@ -83,7 +84,21 @@ export function MessageBubble({
             {time}
           </time>
         </div>
-        {seenBy.length > 0 ? (
+        {isGroup && seenBy.length > 0 ? (
+          <div
+            className={cn(
+              "mt-1 flex",
+              isOutgoing ? "justify-end" : "justify-start",
+            )}
+          >
+            <SeenReceipts
+              seenBy={seenBy}
+              placement="below"
+              align={isOutgoing ? "end" : "start"}
+            />
+          </div>
+        ) : null}
+        {!isGroup && seenBy.length > 0 ? (
           <span
             className="mt-1 flex items-center justify-end gap-1"
             aria-label={`Seen by ${seenBy.map((reader) => reader.username).join(", ")}. Read times are not provided.`}

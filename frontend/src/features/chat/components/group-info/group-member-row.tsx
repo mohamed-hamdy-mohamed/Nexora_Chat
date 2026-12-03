@@ -53,7 +53,7 @@ export function GroupMemberRow({
             aria-label={member.isOnline ? "Online" : "Offline"}
             className={cn(
               "absolute bottom-0 right-0 size-3 rounded-full border-2 border-background",
-              member.isOnline ? "bg-emerald-500" : "bg-muted-foreground",
+              member.isOnline ? "bg-status-online" : "bg-status-offline",
             )}
           />
         </span>

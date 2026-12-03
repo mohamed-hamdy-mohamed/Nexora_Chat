@@ -29,19 +29,19 @@ export function UserProfileModal({
       <Dialog.Portal>
         <Dialog.Backdrop
           forceRender
-          className="fixed inset-0 z-[calc(var(--z-modal)+1)] bg-[#17121f] motion-safe:transition-opacity motion-safe:duration-150 motion-safe:ease-[var(--motion-ease)] data-ending-style:opacity-0 data-starting-style:opacity-0"
+          className="fixed inset-0 z-[calc(var(--z-modal)+1)] bg-background motion-safe:transition-opacity motion-safe:duration-150 motion-safe:ease-[var(--motion-ease)] data-ending-style:opacity-0 data-starting-style:opacity-0"
         />
         <Dialog.Popup
           className="fixed inset-0 z-[calc(var(--z-modal)+1)] flex items-center justify-center bg-transparent outline-none motion-safe:transition-opacity motion-safe:duration-150 motion-safe:ease-[var(--motion-ease)] data-ending-style:opacity-0 data-starting-style:opacity-0"
           onClick={closeFromBackdrop}
         >
-          <div className="absolute inset-x-0 top-0 flex items-center gap-3 bg-[#17121f] px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white">
+          <div className="absolute inset-x-0 top-0 flex items-center gap-3 bg-background px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-foreground">
             <Dialog.Title className="min-w-0 flex-1 truncate px-1 font-heading text-base font-semibold">
               {user.username}
             </Dialog.Title>
             <Dialog.Close
               aria-label={`Close profile photo for ${user.username}`}
-              className="inline-flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-white/10"
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover"
             >
               <X aria-hidden="true" className="size-5" />
             </Dialog.Close>
