@@ -7,3 +7,11 @@ export { useRealtime } from "../realtime/use-realtime";
 export { useUnreadCounts } from "../realtime/unread-store";
 export { useGroupTypingLabel, useIsTyping } from "../realtime/typing-store";
 export { useSendMessage } from "./use-send-message";
+export {
+  useAddGroupMembers,
+  useDeleteGroup,
+  useLeaveGroup,
+  useRemoveGroupMember,
+  useSetGroupMemberRole,
+  useUpdateGroupName,
+} from "./use-group-mutations";

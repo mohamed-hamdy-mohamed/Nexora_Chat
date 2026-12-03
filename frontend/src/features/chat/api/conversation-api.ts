@@ -60,3 +60,57 @@ export async function createGroupConversation(
 
   return data.conversation;
 }
+
+export async function addConversationMembers(
+  conversationId: string,
+  userIds: string[],
+) {
+  await apiClient.post(
+    `/conversations/${encodeURIComponent(conversationId)}/members`,
+    { userIds },
+  );
+}
+
+export async function removeConversationMember(
+  conversationId: string,
+  userId: string,
+) {
+  await apiClient.delete(
+    `/conversations/${encodeURIComponent(conversationId)}/members/${encodeURIComponent(userId)}`,
+  );
+}
+
+export async function leaveConversation(conversationId: string) {
+  await apiClient.post(
+    `/conversations/${encodeURIComponent(conversationId)}/leave`,
+  );
+}
+
+export async function updateConversationMemberRole(
+  conversationId: string,
+  userId: string,
+  role: "admin" | "member",
+) {
+  await apiClient.patch(
+    `/conversations/${encodeURIComponent(conversationId)}/members/${encodeURIComponent(userId)}/role`,
+    { role },
+  );
+}
+
+export async function updateGroupConversationName(
+  conversationId: string,
+  name: string,
+) {
+  await apiClient.patch(
+    `/conversations/${encodeURIComponent(conversationId)}`,
+    {
+      name,
+    },
+  );
+}
+
+export async function deleteGroupConversation(conversationId: string) {
+  await apiClient.delete(
+    `/conversations/${encodeURIComponent(conversationId)}`,
+  );
+}

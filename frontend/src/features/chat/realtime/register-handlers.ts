@@ -6,6 +6,7 @@ import { createPresenceUpdateHandler } from "./handlers/presence-update";
 import { createReconnectHandler } from "./handlers/reconnect";
 import { createTypingUpdateHandler } from "./handlers/typing-update";
 import { resetTypingUsers } from "./typing-store";
+import { queryKeys } from "@/lib/query-keys";
 
 export type RealtimeContext = {
   queryClient: QueryClient;
@@ -17,9 +18,23 @@ export function registerRealtimeHandlers(
   socket: Socket,
   context: RealtimeContext,
 ) {
+  const conversationChanged = ({
+    conversationId,
+  }: {
+    conversationId: string;
+  }) => {
+    void context.queryClient.invalidateQueries({
+      queryKey: queryKeys.conversations(context.userId),
+    });
+    void context.queryClient.invalidateQueries({
+      queryKey: queryKeys.conversation(context.userId, conversationId),
+      exact: true,
+    });
+  };
   const handlers = {
     connect: createReconnectHandler(context),
     newMessage: createNewMessageHandler(context),
+    "conversation:changed": conversationChanged,
     "message:read": createMessageReadHandler(context),
     "presence:update": createPresenceUpdateHandler(context),
     "typing:update": createTypingUpdateHandler(context),

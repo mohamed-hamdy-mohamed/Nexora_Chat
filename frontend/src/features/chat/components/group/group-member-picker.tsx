@@ -16,12 +16,20 @@ import { GroupMemberSearchResults } from "./group-member-search-results";
 type GroupMemberPickerProps = {
   selected: readonly UserSearchResult[];
   onSelectedChange: (members: UserSearchResult[]) => void;
+  excludedIds?: ReadonlySet<string>;
+  maxSelected?: number;
+  required?: boolean;
+  emptySelectionMessage?: string;
   disabled?: boolean;
 };
 
 export function GroupMemberPicker({
   selected,
   onSelectedChange,
+  excludedIds = new Set(),
+  maxSelected = groupMemberMaxCount,
+  required = true,
+  emptySelectionMessage = "You are added automatically. Choose at least one other person.",
   disabled = false,
 }: GroupMemberPickerProps) {
   const { data: me } = useMe();
@@ -33,7 +41,9 @@ export function GroupMemberPicker({
   const canSearch = isUserSearchQuery(trimmedQuery);
   const selectedIds = new Set(selected.map((user) => user.id));
   const users = canSearch
-    ? (search.data?.users ?? []).filter((user) => user.id !== me?.id)
+    ? (search.data?.users ?? []).filter(
+        (user) => user.id !== me?.id && !excludedIds.has(user.id),
+      )
     : [];
 
   function toggle(user: UserSearchResult) {
@@ -47,8 +57,12 @@ export function GroupMemberPicker({
       return;
     }
 
-    if (selected.length >= groupMemberMaxCount) {
-      setLimitMessage(`Choose between 1 and ${groupMemberMaxCount} members.`);
+    if (selected.length >= maxSelected) {
+      setLimitMessage(
+        maxSelected === groupMemberMaxCount
+          ? `Choose between 1 and ${groupMemberMaxCount} members.`
+          : `Choose up to ${maxSelected} members.`,
+      );
       return;
     }
 
@@ -63,9 +77,11 @@ export function GroupMemberPicker({
         className="text-sm font-medium text-foreground"
       >
         Members
-        <span aria-hidden="true" className="ml-0.5 text-destructive">
-          *
-        </span>
+        {required ? (
+          <span aria-hidden="true" className="ml-0.5 text-destructive">
+            *
+          </span>
+        ) : null}
       </p>
       {selected.length > 0 ? (
         <ul aria-label="Selected members" className="flex flex-wrap gap-2">
@@ -85,9 +101,7 @@ export function GroupMemberPicker({
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">
-          You are added automatically. Choose at least one other person.
-        </p>
+        <p className="text-sm text-muted-foreground">{emptySelectionMessage}</p>
       )}
       <SearchInput
         value={query}
