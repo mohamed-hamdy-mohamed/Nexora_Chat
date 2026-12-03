@@ -187,11 +187,16 @@ export const listConversations = async (currentUserId: string) => {
       $in: conversations.flatMap((c) => (c.lastMessage ? [c.lastMessage] : [])),
     },
   })
-    .select("text")
+    .select("text type")
     .lean();
 
   const previewById = new Map(
-    lastMessage.map((m) => [m._id.toString(), m.text.slice(0, PREVIEW_LENGTH)]),
+    lastMessage.map((m) => [
+      m._id.toString(),
+      m.type === "audio"
+        ? "🎤 Voice message"
+        : (m.text ?? "").slice(0, PREVIEW_LENGTH),
+    ]),
   );
 
   // 4) Get their Usernames of Users in direct conversation

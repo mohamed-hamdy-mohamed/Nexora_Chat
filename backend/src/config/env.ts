@@ -13,5 +13,8 @@ export const env = {
   SOCKET_SECRET: required("SOCKET_TOKEN_SECRET"),
   ACCESS_TTL_SEC: 15 * 60, // 15 Min
   REFRESH_TTL_SEC: 7 * 24 * 60 * 60, // 7 Days
+  CLOUDINARY_CLOUD_NAME: required("CLOUDINARY_CLOUD_NAME"),
+  CLOUDINARY_API_KEY: required("CLOUDINARY_API_KEY"),
+  CLOUDINARY_API_SECRET: required("CLOUDINARY_API_SECRET"),
   isProd: process.env.NODE_ENV === "production",
 };

@@ -11,7 +11,25 @@ const messageSchema = new Schema<IMessage>(
       required: true,
     },
     senderId: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    text: { type: String, required: true, trim: true, maxlength: 2000 },
+    type: { type: String, enum: ["text", "audio"], default: "text" },
+    text: {
+      type: String,
+      trim: true,
+      maxlength: 2000,
+      required: function (this: { type: string }) {
+        return this.type === "text";
+      },
+    },
+    audio: {
+      type: new Schema(
+        {
+          url: { type: String, required: true },
+          publicId: { type: String, required: true },
+          durationSec: { type: Number, required: true, min: 0.5, max: 300 },
+        },
+        { _id: false },
+      ),
+    },
   },
   { timestamps: true },
 );

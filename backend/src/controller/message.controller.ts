@@ -5,6 +5,7 @@ import {
   sendMessage,
 } from "../services/message.service.js";
 import { emitToConversation } from "../socket/emit.js";
+import { createAudioUploadSignature } from "../services/audio.service.js";
 
 // POST /api/conversations/:id/messages
 export const postMessage = async (
@@ -15,9 +16,9 @@ export const postMessage = async (
   try {
     const conversationId = req.params.id as string;
     const currentUserId = req.user!.id;
-    const { text } = req.body;
+    const payload = req.body;
 
-    const message = await sendMessage(conversationId, currentUserId, text);
+    const message = await sendMessage(conversationId, currentUserId, payload);
     void emitToConversation(conversationId, "newMessage", message);
     res.status(201).json({ message });
   } catch (error) {
@@ -69,6 +70,24 @@ export const markConversationRead = async (
       });
     }
     res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Create Audio Signature
+export const createAudioSignature = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const conversationId = req.params.id as string;
+    const userId = req.user!.id;
+
+    const signature = await createAudioUploadSignature(conversationId, userId);
+
+    res.status(200).json(signature);
   } catch (error) {
     next(error);
   }

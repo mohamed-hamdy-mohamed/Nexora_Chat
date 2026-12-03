@@ -1,10 +1,15 @@
-import { MessageItem, MessageLike } from "../types/message.js";
+import {
+  MessageItem,
+  MessageLike,
+  SendMessagePayload,
+} from "../types/message.js";
 import { assertMember } from "../utils/memberShip.js";
 import Conversation from "../models/conversation.model.js";
 import mongoose from "mongoose";
 import Message from "../models/message.model.js";
 import HttpError from "../utils/httpError.js";
 import MemberShip from "../models/member.model.js";
+import { assertValidAudio } from "../utils/audio.js";
 
 const DEFAULT_LIMIT = 30;
 
@@ -12,16 +17,23 @@ const toMessageItem = (message: MessageLike): MessageItem => ({
   id: message._id.toString(),
   conversationId: message.conversationId.toString(),
   senderId: message.senderId.toString(),
-  text: message.text,
+  type: message.type ?? "text",
+  text: message.text ?? "",
+  audio: message.audio
+    ? { url: message.audio.url, durationSec: message.audio.durationSec }
+    : null,
   createdAt: message.createdAt.toISOString(),
 });
 
 export const sendMessage = async (
   conversationId: string,
   senderId: string,
-  text: string,
+  payload: SendMessagePayload,
 ): Promise<MessageItem> => {
   await assertMember(conversationId, senderId);
+  if (payload.type === "audio") {
+    assertValidAudio(conversationId, payload.audio);
+  }
 
   const session = await mongoose.startSession();
 
@@ -29,7 +41,7 @@ export const sendMessage = async (
     let message;
     await session.withTransaction(async () => {
       const [created] = await Message.create(
-        [{ conversationId, senderId, text }],
+        [{ conversationId, senderId, ...payload }],
         { session },
       );
       await Conversation.updateOne(
