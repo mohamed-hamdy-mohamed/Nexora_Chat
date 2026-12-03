@@ -22,17 +22,11 @@ const usernamesOf = async (ids: string[]) =>
       .lean()
   ).map((u) => u.username);
 
-
-
-
-
-
 const joinNames = (names: string[]) =>
   names.length < 2
     ? (names[0] ?? "")
     : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 
-// Posts "<actor> <what happened>" in the group as a system message.
 const announce = async (
   conversationId: string,
   actorId: string,
@@ -45,51 +39,6 @@ const announce = async (
     describe(actor ?? "Someone"),
   );
 };
-
-// // System Message
-// export const createSystemMessage = async (
-//   conversationId: string,
-//   actorId: string,
-//   actorName: string,
-//   action: SystemAction,
-//   details: SystemMessageDetails = {},
-// ): Promise<HydratedDocument<IMessage>> => {
-//   const { targetId, targetName, oldName, newName, oldRole, newRole } = details;
-//   const text =
-//     action === "member_added"
-//       ? `${actorName} added ${targetName} to the group`
-//       : action === "member_removed"
-//         ? `${actorName} removed ${targetName} from the group`
-//         : action === "member_left"
-//           ? `${actorName} left the group`
-//           : action === "group_renamed"
-//             ? `${actorName} renamed the ${oldName} group to ${newName}`
-//             : `${actorName} changed ${targetName}'s role from ${oldRole} to ${newRole}`;
-
-//   const message = await Message.create({
-//     conversationId,
-//     senderId: actorId,
-//     type: "system",
-//     text,
-//     system: {
-//       action,
-//       actorId,
-//       actorName,
-//       targetId,
-//       targetName,
-//       oldName,
-//       newName,
-//       oldRole,
-//       newRole,
-//     },
-//   });
-//   await Conversation.findByIdAndUpdate(conversationId, {
-//     lastMessage: message._id,
-//     lastMessageAt: message.createdAt,
-//   });
-
-//   return message;
-// };
 
 // Deletes a conversation with its messages and memberships, all or nothing.
 export const deleteConversationData = async (conversationId: string) => {
@@ -141,15 +90,6 @@ export const addMembers = async (
     throw new HttpError(404, "One or more users were not found.");
   }
 
-  const users = await User.find({ _id: { $in: newIds } })
-    .select("username")
-    .lean();
-
-  const actor = await User.findById(currentUserId).select("username").lean();
-  if (!actor) {
-    throw new HttpError(404, "User not found.");
-  }
-
   // 6. Add members
   await MemberShip.insertMany(
     newIds.map((userId) => ({
@@ -165,23 +105,6 @@ export const addMembers = async (
     currentUserId,
     (actor) => `${actor} added ${addedNames}`,
   );
-
-  // const messages = [];
-
-  // for (const user of users) {
-  //   const message = await createSystemMessage(
-  //     conversationId,
-  //     currentUserId,
-  //     actor.username,
-  //     "member_added",
-  //     {
-  //       targetId: user._id.toString(),
-  //       targetName: user.username,
-  //     },
-  //   );
-  //   messages.push(message);
-  // }
-  // return messages;
 };
 
 // Remove Members From Group
@@ -197,9 +120,8 @@ export const removeMembers = async (
   if (currentUserId === targetUserId)
     throw new HttpError(400, "Use leave to exit the group.");
 
-  const actor = await User.findById(currentUserId).select("username").lean();
   const target = await User.findById(targetUserId).select("username").lean();
-  if (!actor || !target) {
+  if (!target) {
     throw new HttpError(404, "User not found.");
   }
 
@@ -213,19 +135,6 @@ export const removeMembers = async (
     currentUserId,
     (actor) => `${actor} removed ${target.username}`,
   );
-
-  // const message = await createSystemMessage(
-  //   conversationId,
-  //   currentUserId,
-  //   actor.username,
-  //   "member_removed",
-  //   {
-  //     targetId: targetUserId,
-  //     targetName: target.username,
-  //   },
-  // );
-
-  // return message;
 };
 
 // Leave From Group
@@ -235,12 +144,6 @@ export const leaveGroup = async (
 ): Promise<MessageItem | null> => {
   // 1. Check Membership
   const membership = await requireGroupMember(conversationId, userId);
-
-  // 2. Get User
-  const user = await User.findById(userId).select("username").lean();
-  if (!user) {
-    throw new HttpError(404, "User not found.");
-  }
 
   await MemberShip.deleteOne({ conversationId, userId });
 
@@ -263,15 +166,6 @@ export const leaveGroup = async (
     );
   }
 
-  // const message = await createSystemMessage(
-  //   conversationId,
-  //   userId,
-  //   user.username,
-  //   "member_left",
-  // );
-
-  // return message;
-
   return announce(conversationId, userId, (actor) => `${actor} left`);
 };
 
@@ -289,17 +183,10 @@ export const setMemberRole = async (
     userId: targetUserId,
   }).lean();
 
-  const targetUserByName = await User.findById(targetUserId)
-    .select("username")
-    .lean();
+  const targetUserByName = await User.findById(targetUserId);
 
   if (!target) throw new HttpError(404, "Member not found.");
   if (target.role === role) return null;
-
-  const user = await User.findById(currentUserId).select("username").lean();
-  if (!user) {
-    throw new HttpError(404, "User not found.");
-  }
 
   const existingAdmin = await MemberShip.countDocuments({
     conversationId,
@@ -313,24 +200,9 @@ export const setMemberRole = async (
   await MemberShip.updateOne({ _id: target._id }, { role });
   return announce(conversationId, currentUserId, (actor) =>
     role === "admin"
-      ? `${actor} made ${targetUserByName!.username} an admin`
-      : `${actor} removed ${targetUserByName!.username} as admin`,
+      ? `${actor} changed ${targetUserByName!.username} to admin`
+      : `${actor} removed ${targetUserByName!.username} from admin`,
   );
-
-  // const message = await createSystemMessage(
-  //   conversationId,
-  //   currentUserId,
-  //   user.username,
-  //   "member_role_updated",
-  //   {
-  //     targetId: targetUserId,
-  //     targetName: targetUserByName?.username,
-  //     oldRole: target.role,
-  //     newRole: role,
-  //   },
-  // );
-
-  // return message;
 };
 
 // Rename Group
@@ -348,28 +220,9 @@ export const renameGroup = async (
   if (!conversation) {
     throw new HttpError(404, "Conversation not found.");
   }
-
   if (conversation.name === name) return null;
 
-  const user = await User.findById(currentUserId).select("username").lean();
-
-  if (!user) {
-    throw new HttpError(404, "User not found.");
-  }
-
   await Conversation.updateOne({ _id: conversationId }, { name });
-  // const message = await createSystemMessage(
-  //   conversationId,
-  //   currentUserId,
-  //   user.username,
-  //   "group_renamed",
-  //   {
-  //     oldName: conversation.name,
-  //     newName: name,
-  //   },
-  // );
-
-  // return message;
   return announce(
     conversationId,
     currentUserId,
