@@ -21,3 +21,27 @@ export const emitToConversation = async (
     console.error(`Could not emit ${event}:`, error.message);
   }
 };
+
+// Tells everyone affected that a conversation changed so their sidebar refetches.
+// extraUserIds covers users who are no longer members (removed, left, or group deleted).
+
+export const emitConversationChanged = async (
+  conversationId: string,
+  extraUserIds: string[] = [],
+) => {
+  try {
+    const members = await Membership.find({ conversationId })
+      .select("userId")
+      .lean();
+
+    const ids = [
+      ...new Set([...members.map((m) => m.userId.toString()), ...extraUserIds]),
+    ];
+
+    getIO()
+      .to([...ids].map(userRoom))
+      .emit("conversation:changed", { conversationId });
+  } catch (error: any) {
+    console.error("Could not emit conversation:changed:", error.message);
+  }
+};

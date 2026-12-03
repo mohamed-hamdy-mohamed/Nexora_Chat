@@ -62,26 +62,3 @@ export const getConversation = async (
     next(error);
   }
 };
-
-// Create Group Conversation
-
-export const createGroupConversation = async (
-  req: Request,
-  res: Response,
-  next: NextFunction,
-) => {
-  const currentUserId = req.user!.id;
-  const { name, memberIds } = req.body;
-
-  try {
-    const conversation = await createGroup(currentUserId, name, memberIds);
-    // let the members' sidebars refresh right away
-    void emitToConversation(conversation.id, "conversation:changed", {
-      conversationId: conversation.id,
-    });
-
-    res.status(201).json({ conversation });
-  } catch (error) {
-    next(error);
-  }
-};

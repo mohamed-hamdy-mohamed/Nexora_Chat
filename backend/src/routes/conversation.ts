@@ -9,19 +9,35 @@ import {
   directConversationValidation,
 } from "../validator/conversation.js";
 import {
-  createGroupConversation,
   getAllConversations,
   getConversation,
   startDirectConversation,
 } from "../controller/conversation.controller.js";
 import { markReadValidation } from "../validator/message.js";
 import { markConversationRead } from "../controller/message.controller.js";
+import {
+  addMembersValidation,
+  groupIdValidation,
+  memberParamsValidation,
+  renameGroupValidation,
+  setRoleValidation,
+} from "../validator/group.js";
+import {
+  addGroupMembers,
+  createGroupConversation,
+  deleteGroupConversation,
+  leaveGroupConversation,
+  removeGroupMember,
+  renameGroupConversation,
+  setGroupMemberRole,
+} from "../controller/group.controller.js";
 
 const router = express.Router();
 router.use(isAuth);
 
 router.use("/:id/messages", messageRoutes);
 
+// Post Direct Conversation
 router.post(
   "/direct",
   directConversationValidation,
@@ -35,6 +51,7 @@ router.get("/", getAllConversations);
 // Get Single Conversation
 router.get("/:id", conversationIdValidation, authValidate, getConversation);
 
+//************** Group Routes ***********/
 // Post Create Group Conversation
 router.post(
   "/group",
@@ -50,5 +67,46 @@ router.post(
   authValidate,
   markConversationRead,
 );
+
+// Add Member To Conversation Group
+router.post(
+  "/:id/members",
+  addMembersValidation,
+  authValidate,
+  addGroupMembers,
+);
+// Remove Member From Conversation Group
+router.delete(
+  "/:id/members/:userId",
+  memberParamsValidation,
+  authValidate,
+  removeGroupMember,
+);
+// Leave Member To Conversation Group
+router.post(
+  "/:id/leave",
+  groupIdValidation,
+  authValidate,
+  leaveGroupConversation,
+);
+
+// Set Role Member To Admin
+router.patch(
+  "/:id/members/:userId/role",
+  setRoleValidation,
+  authValidate,
+  setGroupMemberRole,
+);
+
+// Rename Group Conversation
+router.patch(
+  "/:id",
+  renameGroupValidation,
+  authValidate,
+  renameGroupConversation,
+);
+
+// Delete Group Conversation
+router.delete("/:id", groupIdValidation, authValidate, deleteGroupConversation);
 
 export default router;
