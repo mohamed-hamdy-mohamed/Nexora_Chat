@@ -1,10 +1,38 @@
 import { Types } from "mongoose";
 
-export type MessageType = "text" | "audio";
+export type MessageType = "text" | "audio" | "system";
 export type MessageAudio = {
   url: string;
   publicId: string;
   durationSec: number;
+};
+
+export type SystemMessageDetails = {
+  targetId?: string;
+  targetName?: string;
+  oldName?: string;
+  newName?: string;
+  oldRole?: "admin" | "member";
+  newRole?: "admin" | "member";
+};
+
+export type SystemAction =
+  | "member_added"
+  | "member_removed"
+  | "member_left"
+  | "member_role_updated"
+  | "group_renamed";
+
+export type SystemTypes = {
+  action: SystemAction;
+  actorId: Types.ObjectId;
+  actorName: string;
+  targetId?: Types.ObjectId;
+  targetName?: string;
+  oldName?: string;
+  newName?: string;
+  oldRole?: "admin" | "member";
+  newRole?: "admin" | "member";
 };
 
 export type IMessage = {
@@ -13,6 +41,7 @@ export type IMessage = {
   type: MessageType;
   text?: string;
   audio?: MessageAudio;
+  system?: SystemTypes;
   createdAt: Date;
 };
 
@@ -23,6 +52,7 @@ export type MessageItem = {
   type: MessageType;
   text: string;
   audio: { url: string; durationSec: number } | null;
+  system?: SystemTypes;
   createdAt: string;
 };
 

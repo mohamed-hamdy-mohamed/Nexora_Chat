@@ -11,13 +11,13 @@ const messageSchema = new Schema<IMessage>(
       required: true,
     },
     senderId: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    type: { type: String, enum: ["text", "audio"], default: "text" },
+    type: { type: String, enum: ["text", "audio", "system"], default: "text" },
     text: {
       type: String,
       trim: true,
       maxlength: 2000,
       required: function (this: { type: string }) {
-        return this.type === "text";
+        return this.type === "text" || this.type === "system";
       },
     },
     audio: {
@@ -30,6 +30,39 @@ const messageSchema = new Schema<IMessage>(
         { _id: false },
       ),
     },
+
+    // system: {
+    //   type: new Schema(
+    //     {
+    //       action: {
+    //         type: String,
+    //         enum: [
+    //           "member_added",
+    //           "member_removed",
+    //           "member_left",
+    //           "member_role_updated",
+    //           "group_renamed",
+    //         ],
+    //         required: true,
+    //       },
+    //       actorId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    //       actorName: {
+    //         type: String,
+    //         required: true,
+    //         trim: true,
+    //       },
+    //       targetId: { type: Schema.Types.ObjectId, ref: "User" },
+    //       targetName: {
+    //         type: String,
+    //       },
+    //       oldName: { type: String },
+    //       newName: { type: String },
+    //       oldRole: { type: String, enum: ["admin", "member"] },
+    //       newRole: { type: String, enum: ["admin", "member"] },
+    //     },
+    //     { _id: false },
+    //   ),
+    // },
   },
   { timestamps: true },
 );

@@ -13,7 +13,27 @@ import { assertValidAudio } from "../utils/audio.js";
 
 const DEFAULT_LIMIT = 30;
 
-const toMessageItem = (message: MessageLike): MessageItem => ({
+// System messages ("Ahmed added Sara") are created by the server only.
+export const createSystemMessage = async (
+  conversationId: string,
+  actorId: string,
+  text: string,
+): Promise<MessageItem> => {
+  const message = await Message.create({
+    conversationId,
+    senderId: actorId,
+    type: "system",
+    text,
+  });
+
+  await Conversation.updateOne(
+    { _id: conversationId },
+    { lastMessage: message._id, lastMessageAt: message.createdAt },
+  );
+  return toMessageItem(message);
+};
+
+export const toMessageItem = (message: MessageLike): MessageItem => ({
   id: message._id.toString(),
   conversationId: message.conversationId.toString(),
   senderId: message.senderId.toString(),

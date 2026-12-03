@@ -9,8 +9,21 @@ import {
   renameGroup,
   setMemberRole,
 } from "../services/group.service.js";
+import { MessageItem } from "../types/message.js";
 
 // Create Group Conversation
+
+// Sends the system message to the members who are in the group NOW,
+// then asks every affected user (even a removed one) to refresh their sidebar.
+const publish = (
+  conversationId: string,
+  systemMessage: MessageItem | null,
+  extraUserIds: string[] = [],
+) => {
+  if (systemMessage)
+    void emitToConversation(conversationId, "newMessage", systemMessage);
+  void emitConversationChanged(conversationId, extraUserIds);
+};
 
 export const createGroupConversation = async (
   req: Request,
@@ -41,9 +54,14 @@ export const addGroupMembers = async (
     const currentUserId = req.user!.id;
     const { userIds } = req.body;
 
-    await addMembers(conversationId, currentUserId, userIds);
-    void emitConversationChanged(conversationId);
-    res.status(204).end();
+    const systemMessage = await addMembers(
+      conversationId,
+      currentUserId,
+      userIds,
+    );
+    publish(conversationId, systemMessage);
+
+    res.status(200).end();
   } catch (error) {
     next(error);
   }
@@ -60,9 +78,14 @@ export const removeGroupMember = async (
     const currentUserId = req.user!.id;
     const targetUserId = req.params.userId as string;
 
-    await removeMembers(conversationId, currentUserId, targetUserId);
-    void emitConversationChanged(conversationId, [targetUserId]);
-    res.status(204).end();
+    const systemMessage = await removeMembers(
+      conversationId,
+      currentUserId,
+      targetUserId,
+    );
+    publish(conversationId, systemMessage, [targetUserId]);
+
+    res.status(200).json({ systemMessage }).end();
   } catch (error) {
     next(error);
   }
@@ -78,9 +101,9 @@ export const leaveGroupConversation = async (
     const conversationId = req.params.id as string;
     const currentUserId = req.user!.id;
 
-    await leaveGroup(conversationId, currentUserId);
-    void emitConversationChanged(conversationId, [currentUserId]);
-    res.status(204).end();
+    const systemMessage = await leaveGroup(conversationId, currentUserId);
+    publish(conversationId, systemMessage, [currentUserId]);
+    res.status(200).end();
   } catch (error) {
     next(error);
   }
@@ -98,9 +121,14 @@ export const setGroupMemberRole = async (
     const targetUserId = req.params.userId as string;
     const { role } = req.body;
 
-    await setMemberRole(conversationId, currentUserId, targetUserId, role);
-    void emitConversationChanged(conversationId);
-    res.status(204).end();
+    const systemMessage = await setMemberRole(
+      conversationId,
+      currentUserId,
+      targetUserId,
+      role,
+    );
+    publish(conversationId, systemMessage);
+    res.status(200).end();
   } catch (error) {
     next(error);
   }
@@ -117,9 +145,13 @@ export const renameGroupConversation = async (
     const currentUserId = req.user!.id;
     const { name } = req.body;
 
-    await renameGroup(conversationId, currentUserId, name);
-    void emitConversationChanged(conversationId);
-    res.status(204).end();
+    const systemMessage = await renameGroup(
+      conversationId,
+      currentUserId,
+      name,
+    );
+    publish(conversationId, systemMessage);
+    res.status(200).end();
   } catch (error) {
     next(error);
   }

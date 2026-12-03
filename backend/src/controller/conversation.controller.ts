@@ -1,11 +1,9 @@
 import { Request, Response, NextFunction } from "express";
 import {
-  createGroup,
   getConversationById,
   listConversations,
   startDirect,
 } from "../services/conversation.service.js";
-import { emitToConversation } from "../socket/emit.js";
 
 // Start (or open) a direct conversation
 export const startDirectConversation = async (
