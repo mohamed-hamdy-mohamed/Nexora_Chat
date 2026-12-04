@@ -83,7 +83,7 @@ export const createImageUploadSignature = async (
 // Upload Avatar Signature
 export const createAvatarUploadSignature = async (publicId: string) => {
   return createUploadSignature("image", {
-    public_Id: publicId,
+    public_id: publicId,
     overwrite: true,
     invalidate: true,
     allowed_formats: "jpg,png,webp",
