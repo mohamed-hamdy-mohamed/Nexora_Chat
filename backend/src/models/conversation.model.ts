@@ -9,7 +9,7 @@ const conversationSchema = new Schema<IConversation>(
   {
     type: { type: String, enum: CONVERSATION_TYPES, required: true },
     name: { type: String, trim: true, maxLength: 50 },
-    avatarUrl: { type: String, ref: "User" },
+    avatarUrl: { type: String },
     createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
     directKey: { type: String },
     lastMessage: { type: Schema.Types.ObjectId, ref: "Message" },

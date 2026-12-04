@@ -21,7 +21,7 @@ const getGroupMembers = async (
   conversationId: string,
 ): Promise<ConversationMember[]> => {
   const memberships = await MemberShip.find({ conversationId })
-    .select("userId avatarUrl role lastReadMessageId")
+    .select("userId role lastReadMessageId")
     .sort({ createdAt: 1 })
     .lean();
 
@@ -32,18 +32,23 @@ const getGroupMembers = async (
     .lean();
 
   const usernameById = new Map(
-    users.map((u) => [u._id.toString(), u.username]),
+    users.map((u) => [
+      u._id.toString(),
+      { username: u.username, avatarUrl: u.avatarUrl ?? null },
+    ]),
   );
 
   // a member whose account was deleted is skipped
   return memberships.flatMap((m) => {
     const userId = m.userId.toString();
-    const username = usernameById.get(userId);
-    return username
+    const user = usernameById.get(userId);
+    return user
       ? [
           {
             id: userId,
-            username,
+            username: user.username,
+            avatarUrl: user.avatarUrl,
+
             role: m.role,
             isOnline: isOnline(userId),
             lastReadMessageId: m.lastReadMessageId?.toString() ?? null,

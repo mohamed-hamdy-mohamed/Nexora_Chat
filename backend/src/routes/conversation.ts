@@ -13,7 +13,10 @@ import {
   getConversation,
   startDirectConversation,
 } from "../controller/conversation.controller.js";
-import { markReadValidation } from "../validator/message.js";
+import {
+  markReadValidation,
+  saveAvatarValidation,
+} from "../validator/message.js";
 import { markConversationRead } from "../controller/message.controller.js";
 import {
   addMembersValidation,
@@ -121,7 +124,13 @@ router.post(
 );
 
 // Change Group Avatar
-router.put("/:id/avatar", groupIdValidation, authValidate, saveGroupAvatar);
+router.put(
+  "/:id/avatar",
+  groupIdValidation,
+  saveAvatarValidation,
+  authValidate,
+  saveGroupAvatar,
+);
 
 // create Group Avatar
 router.delete(

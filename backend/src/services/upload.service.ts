@@ -75,15 +75,15 @@ export const createImageUploadSignature = async (
 ) => {
   await assertMember(conversationId, userId);
   return createUploadSignature("image", {
-    folder: `/nexora/image/${conversationId}`,
+    folder: `nexora/image/${conversationId}`,
     allowed_formats: "jpg,png,webp,gif",
   });
 };
 
 // Upload Avatar Signature
 export const createAvatarUploadSignature = async (publicId: string) => {
-  createUploadSignature("image", {
-    publicId: publicId,
+  return createUploadSignature("image", {
+    public_Id: publicId,
     overwrite: true,
     invalidate: true,
     allowed_formats: "jpg,png,webp",

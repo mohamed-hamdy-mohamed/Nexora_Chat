@@ -2,7 +2,7 @@ import { env } from "../config/env.js";
 import { MessageImage } from "../types/message.js";
 import HttpError from "./httpError.js";
 
-export const assertValidImage = async (
+export const assertValidImage = (
   conversationId: string,
   image: MessageImage,
 ) => {
@@ -14,7 +14,7 @@ export const assertValidImage = async (
   if (!valid) throw new HttpError(400, "Invalid image message.");
 };
 
-export const assertValidAvatar = async (
+export const assertValidAvatar = (
   expectedPublicId: string,
   avatar: { url: string; publicId: string },
 ) => {
