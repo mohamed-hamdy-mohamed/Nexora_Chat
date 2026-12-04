@@ -41,11 +41,21 @@ type ChatMessageFields = {
 };
 
 type AudioMessage = { url: string; durationSec: number };
+type ImageMessage = { url: string; width: number; height: number };
 
 export type ChatMessage =
-  | (ChatMessageFields & { type: "text"; audio: null })
-  | (ChatMessageFields & { type: "audio"; audio: AudioMessage | null })
-  | (ChatMessageFields & { type: "system"; audio: null });
+  | (ChatMessageFields & { type: "text"; audio: null; image: null })
+  | (ChatMessageFields & {
+      type: "audio";
+      audio: AudioMessage | null;
+      image: null;
+    })
+  | (ChatMessageFields & {
+      type: "image";
+      audio: null;
+      image: ImageMessage | null;
+    })
+  | (ChatMessageFields & { type: "system"; audio: null; image: null });
 
 type MessageItemFields = {
   id: string;
@@ -56,15 +66,34 @@ type MessageItemFields = {
 };
 
 export type MessageItem =
-  | (MessageItemFields & { type: "text"; audio?: null })
-  | (MessageItemFields & { type: "audio"; audio?: AudioMessage | null })
-  | (MessageItemFields & { type: "system"; audio: null });
+  | (MessageItemFields & { type: "text"; audio?: null; image?: null })
+  | (MessageItemFields & {
+      type: "audio";
+      audio?: AudioMessage | null;
+      image?: null;
+    })
+  | (MessageItemFields & {
+      type: "image";
+      audio?: null;
+      image: ImageMessage | null;
+    })
+  | (MessageItemFields & { type: "system"; audio: null; image: null });
 
 export type SendMessagePayload =
   | { type?: "text"; text: string }
   | {
       type: "audio";
       audio: { url: string; publicId: string; durationSec: number };
+    }
+  | {
+      type: "image";
+      image: {
+        url: string;
+        publicId: string;
+        width: number;
+        height: number;
+      };
+      text?: string;
     };
 
 export type MessageListResponse = {

@@ -1,5 +1,15 @@
-import { useId, useRef, type FormEvent, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
+import { LoaderCircle, Send, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button, Textarea } from "@/shared/components";
 import { useMessageComposerDraft } from "../hooks/use-message-composer-draft";
 import { useVoiceRecording } from "../hooks/use-voice-recording";
 import {
@@ -7,11 +17,16 @@ import {
   VoiceMessageControls,
 } from "./message-composer-controls";
 
+const maxImageSize = 10 * 1024 * 1024;
+const sendActionClassName =
+  "rounded-full bg-[#00a884] text-white shadow-sm hover:bg-[#008f72] dark:bg-[#00a884] dark:text-white dark:hover:bg-[#008f72]";
+
 type MessageComposerProps = {
   conversationName: string;
   conversationId: string;
   onSend: (text: string) => Promise<unknown>;
   onSendAudio: (blob: Blob, durationSec: number) => Promise<unknown>;
+  onSendImage: (file: File, caption: string) => Promise<unknown>;
   isSending?: boolean;
   errorMessage?: string;
 };
@@ -21,21 +36,78 @@ export function MessageComposer({
   conversationId,
   onSend,
   onSendAudio,
+  onSendImage,
   isSending = false,
   errorMessage,
 }: MessageComposerProps) {
   const inputId = useId();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const imagePreviewUrlRef = useRef<string | null>(null);
   const { draft, setDraft, handleDraftChange, stopTyping } =
     useMessageComposerDraft(conversationId);
   const recording = useVoiceRecording(onSendAudio, isSending);
+  const [selectedImage, setSelectedImage] = useState<{
+    file: File;
+    url: string;
+  } | null>(null);
+  const [imageCaption, setImageCaption] = useState("");
+  const [imageError, setImageError] = useState<string | null>(null);
+  const [isSendingImage, setIsSendingImage] = useState(false);
+
+  function clearSelectedImage() {
+    if (imagePreviewUrlRef.current) {
+      URL.revokeObjectURL(imagePreviewUrlRef.current);
+      imagePreviewUrlRef.current = null;
+    }
+    setSelectedImage(null);
+    setImageCaption("");
+  }
+
+  function handleImageSelection(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setImageError("Choose an image file.");
+      return;
+    }
+    if (file.size > maxImageSize) {
+      setImageError("Images must be 10 MB or smaller.");
+      return;
+    }
+
+    if (imagePreviewUrlRef.current) {
+      URL.revokeObjectURL(imagePreviewUrlRef.current);
+    }
+    const url = URL.createObjectURL(file);
+    imagePreviewUrlRef.current = url;
+    setSelectedImage({ file, url });
+    setImageCaption("");
+    setImageError(null);
+  }
+
+  function handleSendImage() {
+    if (!selectedImage || isSending || isSendingImage) return;
+
+    stopTyping();
+    setImageError(null);
+    setIsSendingImage(true);
+    void onSendImage(selectedImage.file, imageCaption.trim())
+      .then(() => clearSelectedImage())
+      .catch(() => undefined)
+      .finally(() => setIsSendingImage(false));
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (
       recording.isRecording ||
       recording.recordedAudio ||
-      recording.isSendingAudio
+      recording.isSendingAudio ||
+      selectedImage ||
+      isSendingImage
     ) {
       return;
     }
@@ -59,14 +131,34 @@ export function MessageComposer({
     }
   }
 
+  useEffect(
+    () => () => {
+      if (imagePreviewUrlRef.current) {
+        URL.revokeObjectURL(imagePreviewUrlRef.current);
+      }
+    },
+    [],
+  );
+
   return (
     <form
       data-slot="message-composer"
       data-conversation-id={conversationId}
       className="chat-wallpaper shrink-0 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6"
-      aria-busy={recording.isPreparingRecording || recording.isSendingAudio}
+      aria-busy={
+        recording.isPreparingRecording ||
+        recording.isSendingAudio ||
+        isSendingImage
+      }
       onSubmit={handleSubmit}
     >
+      <input
+        ref={imageInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={handleImageSelection}
+      />
       <div
         className={cn(
           "relative flex w-full gap-1 rounded-xl bg-composer p-1 text-composer-foreground shadow-xl focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring",
@@ -75,7 +167,49 @@ export function MessageComposer({
             : "items-end",
         )}
       >
-        {recording.isRecording || recording.recordedAudio ? (
+        {selectedImage ? (
+          <div className="flex min-h-16 w-full items-center gap-2 p-1.5">
+            <img
+              src={selectedImage.url}
+              alt={selectedImage.file.name}
+              className="size-14 shrink-0 rounded-lg object-cover"
+            />
+            <Textarea
+              value={imageCaption}
+              onChange={(event) => setImageCaption(event.currentTarget.value)}
+              placeholder="Add a caption..."
+              aria-label="Image caption"
+              rows={1}
+              className="min-h-10 max-h-24 min-w-0 flex-1 resize-none rounded-xl border-0 bg-transparent px-3 py-2 text-foreground shadow-none placeholder:text-muted-foreground focus-visible:outline-none"
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Cancel image"
+              disabled={isSendingImage}
+              className="size-9 shrink-0 rounded-full text-muted-foreground hover:bg-accent"
+              onClick={clearSelectedImage}
+            >
+              <X aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              size="icon"
+              aria-label={isSendingImage ? "Sending image" : "Send image"}
+              disabled={isSendingImage || isSending}
+              aria-busy={isSendingImage}
+              className={cn(sendActionClassName, "mr-0.5 size-10 shrink-0")}
+              onClick={handleSendImage}
+            >
+              {isSendingImage ? (
+                <LoaderCircle aria-hidden="true" className="animate-spin" />
+              ) : (
+                <Send aria-hidden="true" className="fill-current" />
+              )}
+            </Button>
+          </div>
+        ) : recording.isRecording || recording.recordedAudio ? (
           <VoiceMessageControls recording={recording} isSending={isSending} />
         ) : (
           <MessageComposerInput
@@ -84,8 +218,10 @@ export function MessageComposer({
             draft={draft}
             isPreparingRecording={recording.isPreparingRecording}
             isSending={isSending}
+            isSendingImage={isSendingImage}
             onDraftChange={handleDraftChange}
             onKeyDown={handleKeyDown}
+            onAttachImage={() => imageInputRef.current?.click()}
             onStartRecording={() => void recording.startRecording()}
             textareaRef={textareaRef}
           />
@@ -103,6 +239,11 @@ export function MessageComposer({
       {recording.recordingError ? (
         <p role="alert" className="mt-2 text-xs text-destructive">
           {recording.recordingError}
+        </p>
+      ) : null}
+      {imageError ? (
+        <p role="alert" className="mt-2 text-xs text-destructive">
+          {imageError}
         </p>
       ) : null}
       {errorMessage ? (

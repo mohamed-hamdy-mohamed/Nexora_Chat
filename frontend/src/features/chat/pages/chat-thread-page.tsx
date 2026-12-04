@@ -104,6 +104,9 @@ export function ChatThreadPage() {
       onSendAudio={(blob, durationSec) =>
         sendMessageMutation.mutateAsync({ type: "audio", blob, durationSec })
       }
+      onSendImage={(file, caption) =>
+        sendMessageMutation.mutateAsync({ type: "image", file, caption })
+      }
       isSendingMessage={sendMessageMutation.isPending}
       sendMessageError={
         sendMessageMutation.isError

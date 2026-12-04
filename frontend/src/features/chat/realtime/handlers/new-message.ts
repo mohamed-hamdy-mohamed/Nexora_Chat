@@ -32,7 +32,11 @@ export function createNewMessageHandler({
         userId,
         message.conversationId,
         message.createdAt,
-        message.type === "audio" ? "🎤 Voice message" : message.text,
+        message.type === "audio"
+          ? "🎤 Voice message"
+          : message.type === "image"
+            ? "📷 Photo"
+            : message.text,
       )
     ) {
       invalidateConversations(queryClient, userId);

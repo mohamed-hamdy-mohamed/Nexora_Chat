@@ -4,9 +4,9 @@ import {
   type RefObject,
 } from "react";
 import {
+  ImagePlus,
   LoaderCircle,
   Mic,
-  Paperclip,
   Pause,
   Send,
   Trash2,
@@ -28,8 +28,10 @@ type MessageComposerInputProps = {
   draft: string;
   isPreparingRecording: boolean;
   isSending: boolean;
+  isSendingImage: boolean;
   onDraftChange: (value: string) => void;
   onKeyDown: KeyboardEventHandler<HTMLTextAreaElement>;
+  onAttachImage: () => void;
   onStartRecording: () => void;
   textareaRef: RefObject<HTMLTextAreaElement | null>;
 };
@@ -40,8 +42,10 @@ export function MessageComposerInput({
   draft,
   isPreparingRecording,
   isSending,
+  isSendingImage,
   onDraftChange,
   onKeyDown,
+  onAttachImage,
   onStartRecording,
   textareaRef,
 }: MessageComposerInputProps) {
@@ -74,10 +78,12 @@ export function MessageComposerInput({
           type="button"
           variant="ghost"
           size="icon"
-          aria-label="Attach file"
+          aria-label="Attach image"
           className="mb-0.5 size-9 rounded-xl text-muted-foreground hover:bg-accent"
+          disabled={isSending || isSendingImage}
+          onClick={onAttachImage}
         >
-          <Paperclip aria-hidden="true" />
+          <ImagePlus aria-hidden="true" />
         </Button>
       </div>
       <div className="flex min-w-0 flex-1 items-end">
@@ -100,7 +106,7 @@ export function MessageComposerInput({
             type="submit"
             size="icon"
             aria-label="Send message"
-            disabled={isSending}
+            disabled={isSending || isSendingImage}
             className={cn(sendActionClassName, "mb-0.5 mr-0.5 size-9 shrink-0")}
           >
             <Send aria-hidden="true" className="fill-current" />
@@ -116,7 +122,7 @@ export function MessageComposerInput({
                 : "Record voice message"
             }
             className="mb-0.5 mr-0.5 size-9 rounded-full text-muted-foreground hover:bg-accent"
-            disabled={isPreparingRecording || isSending}
+            disabled={isPreparingRecording || isSending || isSendingImage}
             aria-busy={isPreparingRecording}
             onClick={onStartRecording}
           >

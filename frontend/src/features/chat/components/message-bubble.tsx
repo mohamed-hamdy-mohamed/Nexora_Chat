@@ -1,6 +1,9 @@
+import { useState } from "react";
+import { Dialog } from "@base-ui/react/dialog";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/initials";
 import { Avatar } from "@/shared/components";
+import { X } from "lucide-react";
 import type { ChatMessage } from "../types";
 import { formatMessageTime } from "../lib/message-time";
 import { AudioMessagePlayer } from "./audio-message-player";
@@ -17,7 +20,11 @@ type MessageBubbleProps = {
 
 type BubbleMessage = Exclude<ChatMessage, { type: "system" }>;
 
-function renderBubbleContent(message: BubbleMessage, isOutgoing: boolean) {
+function renderBubbleContent(
+  message: BubbleMessage,
+  isOutgoing: boolean,
+  onOpenImage: () => void,
+) {
   switch (message.type) {
     case "text":
       return (
@@ -35,6 +42,32 @@ function renderBubbleContent(message: BubbleMessage, isOutgoing: boolean) {
       ) : (
         <p className="text-message">Voice message unavailable</p>
       );
+    case "image":
+      return message.image ? (
+        <>
+          <button
+            type="button"
+            className="block max-w-full overflow-hidden rounded-lg"
+            aria-label="Open image preview"
+            onClick={onOpenImage}
+          >
+            <img
+              src={message.image.url}
+              alt={message.body || "Image message"}
+              width={message.image.width}
+              height={message.image.height}
+              className="max-h-80 max-w-full object-contain"
+            />
+          </button>
+          {message.body ? (
+            <p className="text-message mt-2 break-words whitespace-pre-wrap">
+              {message.body}
+            </p>
+          ) : null}
+        </>
+      ) : (
+        <p className="text-message">Image unavailable</p>
+      );
   }
 
   const exhaustiveCheck: never = message;
@@ -47,6 +80,8 @@ export function MessageBubble({
   seenBy = [],
   isGroup = false,
 }: MessageBubbleProps) {
+  const [isImagePreviewOpen, setIsImagePreviewOpen] = useState(false);
+
   if (message.type === "system") {
     return (
       <li className="flex justify-center">
@@ -62,6 +97,7 @@ export function MessageBubble({
 
   const isOutgoing = message.direction === "outgoing";
   const isAudio = message.type === "audio";
+  const isImage = message.type === "image";
   const time = formatMessageTime(message.sentAt);
 
   return (
@@ -83,21 +119,24 @@ export function MessageBubble({
       <div
         className={cn(
           "flex flex-col",
-          isAudio
+          isAudio || isImage
             ? "w-[min(88%,20rem)] max-w-[88%] sm:max-w-[min(60%,38rem)]"
             : "max-w-[min(60%,38rem)]",
-          isOutgoing ? "items-end" : isAudio ? "items-start" : "",
+          isOutgoing ? "items-end" : isAudio || isImage ? "items-start" : "",
         )}
       >
         <div
           className={cn(
-            "flex flex-col rounded-[var(--radius-bubble)] px-4 py-2 shadow-sm",
+            "flex flex-col rounded-[var(--radius-bubble)] shadow-sm",
+            isImage ? "px-2 pt-2 pb-2" : "px-4 py-2",
             isOutgoing
               ? "rounded-br-md bg-message-outgoing text-message-outgoing-foreground"
               : "rounded-bl-md bg-message-incoming text-message-incoming-foreground",
           )}
         >
-          {renderBubbleContent(message, isOutgoing)}
+          {renderBubbleContent(message, isOutgoing, () =>
+            setIsImagePreviewOpen(true),
+          )}
           <time
             dateTime={message.sentAt}
             className={cn(
@@ -122,6 +161,30 @@ export function MessageBubble({
               align={isOutgoing ? "end" : "start"}
             />
           </div>
+        ) : null}
+        {message.type === "image" && message.image ? (
+          <Dialog.Root
+            open={isImagePreviewOpen}
+            onOpenChange={setIsImagePreviewOpen}
+          >
+            <Dialog.Portal>
+              <Dialog.Backdrop className="fixed inset-0 z-[var(--z-modal)] bg-black/95" />
+              <Dialog.Popup className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-4 outline-none">
+                <Dialog.Title className="sr-only">Image preview</Dialog.Title>
+                <Dialog.Close
+                  aria-label="Close image preview"
+                  className="absolute top-4 right-4 inline-flex size-10 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"
+                >
+                  <X aria-hidden="true" />
+                </Dialog.Close>
+                <img
+                  src={message.image.url}
+                  alt={message.body || "Image message"}
+                  className="max-h-full max-w-full object-contain"
+                />
+              </Dialog.Popup>
+            </Dialog.Portal>
+          </Dialog.Root>
         ) : null}
         {!isGroup && seenBy.length > 0 ? (
           <span

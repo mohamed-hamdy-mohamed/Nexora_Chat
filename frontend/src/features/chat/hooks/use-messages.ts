@@ -8,7 +8,7 @@ function toChatMessage(
   message: MessageItem,
   currentUserId?: string,
 ): ChatMessage {
-  const fields: Omit<ChatMessage, "type" | "audio"> = {
+  const fields: Omit<ChatMessage, "type" | "audio" | "image"> = {
     id: message.id,
     conversationId: message.conversationId,
     direction: message.senderId === currentUserId ? "outgoing" : "incoming",
@@ -19,11 +19,23 @@ function toChatMessage(
 
   switch (message.type) {
     case "text":
-      return { ...fields, type: "text", audio: null };
+      return { ...fields, type: "text", audio: null, image: null };
     case "audio":
-      return { ...fields, type: "audio", audio: message.audio ?? null };
+      return {
+        ...fields,
+        type: "audio",
+        audio: message.audio ?? null,
+        image: null,
+      };
+    case "image":
+      return {
+        ...fields,
+        type: "image",
+        audio: null,
+        image: message.image ?? null,
+      };
     case "system":
-      return { ...fields, type: "system", audio: null };
+      return { ...fields, type: "system", audio: null, image: null };
   }
 
   const exhaustiveCheck: never = message;

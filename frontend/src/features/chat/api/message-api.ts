@@ -41,6 +41,14 @@ type AudioUploadSignature = {
   signature: string;
 };
 
+type ImageUploadSignature = {
+  cloudName: string;
+  apiKey: string;
+  resourceType: string;
+  params: Record<string, string | number | boolean>;
+  signature: string;
+};
+
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
@@ -98,5 +106,60 @@ export async function sendAudioMessage(
       publicId: uploadResult.public_id,
       durationSec,
     },
+  });
+}
+
+export async function sendImageMessage(
+  conversationId: string,
+  file: File,
+  caption: string,
+) {
+  const { data: signature } = await apiClient.post<ImageUploadSignature>(
+    `/conversations/${encodeURIComponent(conversationId)}/messages/image-signature`,
+  );
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("api_key", signature.apiKey);
+  formData.append("signature", signature.signature);
+  for (const [key, value] of Object.entries(signature.params)) {
+    formData.append(key, String(value));
+  }
+
+  let uploadResponse: Response;
+  try {
+    uploadResponse = await fetch(
+      `https://api.cloudinary.com/v1_1/${encodeURIComponent(signature.cloudName)}/${encodeURIComponent(signature.resourceType)}/upload`,
+      { method: "POST", body: formData },
+    );
+  } catch {
+    throw new Error(
+      "Could not upload the image. Check your connection and try again.",
+    );
+  }
+  if (!uploadResponse.ok) {
+    throw new Error("Image upload failed. Please try again.");
+  }
+
+  const uploadResult: unknown = await uploadResponse.json();
+  if (
+    !isObject(uploadResult) ||
+    typeof uploadResult.secure_url !== "string" ||
+    typeof uploadResult.public_id !== "string" ||
+    typeof uploadResult.width !== "number" ||
+    typeof uploadResult.height !== "number"
+  ) {
+    throw new Error("Cloudinary returned an invalid image upload response.");
+  }
+
+  const trimmedCaption = caption.trim();
+  return sendMessage(conversationId, {
+    type: "image",
+    image: {
+      url: uploadResult.secure_url,
+      publicId: uploadResult.public_id,
+      width: uploadResult.width,
+      height: uploadResult.height,
+    },
+    ...(trimmedCaption ? { text: trimmedCaption } : {}),
   });
 }
