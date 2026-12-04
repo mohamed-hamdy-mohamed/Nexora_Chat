@@ -40,6 +40,9 @@ const userSchema = new Schema<IUser>(
       enum: USER_ROLES,
       default: "user",
     },
+    avatarUrl: {
+      type: String,
+    },
   },
   { timestamps: true },
 );

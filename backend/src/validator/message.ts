@@ -101,3 +101,11 @@ export const markReadValidation = [
 export const sendAudioValidation = [conversationIdRule()];
 
 export const sendImageValidation = [conversationIdRule()];
+
+export const saveAvatarValidation = [
+  body("url")
+    .isString()
+    .bail()
+    .isURL({ protocols: ["https"], require_protocol: true }),
+  body("publicId").isString().bail().notEmpty(),
+];

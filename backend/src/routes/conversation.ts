@@ -24,11 +24,14 @@ import {
 } from "../validator/group.js";
 import {
   addGroupMembers,
+  createGroupAvatar,
   createGroupConversation,
   deleteGroupConversation,
   leaveGroupConversation,
+  removeGroupAvatar,
   removeGroupMember,
   renameGroupConversation,
+  saveGroupAvatar,
   setGroupMemberRole,
 } from "../controller/group.controller.js";
 
@@ -108,5 +111,24 @@ router.patch(
 
 // Delete Group Conversation
 router.delete("/:id", groupIdValidation, authValidate, deleteGroupConversation);
+
+// create Group Avatar
+router.post(
+  "/:id/avatar-signature",
+  groupIdValidation,
+  authValidate,
+  createGroupAvatar,
+);
+
+// Change Group Avatar
+router.put("/:id/avatar", groupIdValidation, authValidate, saveGroupAvatar);
+
+// create Group Avatar
+router.delete(
+  "/:id/avatar",
+  groupIdValidation,
+  authValidate,
+  removeGroupAvatar,
+);
 
 export default router;

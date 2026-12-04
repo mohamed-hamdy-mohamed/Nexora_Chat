@@ -1,5 +1,6 @@
 import { getIO, userRoom } from "./io.js";
 import Membership from "../models/member.model.js";
+import { getContactIds } from "../services/membership.service.js";
 
 export const emitToConversation = async (
   conversationId: string,
@@ -43,5 +44,24 @@ export const emitConversationChanged = async (
       .emit("conversation:changed", { conversationId });
   } catch (error: any) {
     console.error("Could not emit conversation:changed:", error.message);
+  }
+};
+
+// Tells the user's contacts (and the user's other tabs) that a profile field changed.
+
+export const emitUserUpdated = async (
+  userId: string,
+  patch: { avatarUrl: string | null },
+) => {
+  try {
+    const contactIds = await getContactIds(userId);
+
+    const rooms = [userId, ...contactIds].map(userRoom);
+
+    getIO()
+      .to(rooms)
+      .emit("user:updated", { userId, ...patch });
+  } catch (error: any) {
+    console.error("Could not emit user:updated:", error.message);
   }
 };

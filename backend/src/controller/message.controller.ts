@@ -1,13 +1,16 @@
 import { Request, Response, NextFunction } from "express";
 import {
-  createImageUploadSignature,
   listMessages,
   markRead,
   sendMessage,
 } from "../services/message.service.js";
 import { emitToConversation } from "../socket/emit.js";
-import { createAudioUploadSignature } from "../services/audio.service.js";
+
 import { SendMessagePayload } from "../types/message.js";
+import {
+  createAudioUploadSignature,
+  createImageUploadSignature,
+} from "../services/upload.service.js";
 
 // POST /api/conversations/:id/messages
 export const postMessage = async (

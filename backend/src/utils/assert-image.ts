@@ -13,3 +13,16 @@ export const assertValidImage = async (
     image.publicId.startsWith(`nexora/image/${conversationId}`);
   if (!valid) throw new HttpError(400, "Invalid image message.");
 };
+
+export const assertValidAvatar = async (
+  expectedPublicId: string,
+  avatar: { url: string; publicId: string },
+) => {
+  const prefix = `https://res.cloudinary.com/${env.CLOUDINARY_CLOUD_NAME}/image/upload`;
+  const valid =
+    avatar.publicId === expectedPublicId &&
+    avatar.url.startsWith(prefix) &&
+    avatar.url.includes(expectedPublicId);
+
+  if (!valid) throw new HttpError(400, "Invalid avatar.");
+};

@@ -21,14 +21,14 @@ const getGroupMembers = async (
   conversationId: string,
 ): Promise<ConversationMember[]> => {
   const memberships = await MemberShip.find({ conversationId })
-    .select("userId role lastReadMessageId")
+    .select("userId avatarUrl role lastReadMessageId")
     .sort({ createdAt: 1 })
     .lean();
 
   const users = await User.find({
     _id: { $in: memberships.map((m) => m.userId) },
   })
-    .select("username")
+    .select("username avatarUrl")
     .lean();
 
   const usernameById = new Map(
@@ -61,6 +61,7 @@ const toListItem = (
   id: conversation._id.toString(),
   type: conversation.type,
   name: conversation.name ?? null,
+  avatarUrl: conversation.avatarUrl ?? null,
   anotherUser,
   lastMessageAt: conversation.lastMessageAt?.toISOString() ?? null,
   createdAt: conversation.createdAt.toISOString(),
@@ -78,13 +79,15 @@ export const startDirect = async (
   if (currentUserId === targetUserId) {
     throw new HttpError(400, "You cannot start a conversation with yourself.");
   }
-  const targetUser =
-    await User.findById(targetUserId).select("username createdAt");
+  const targetUser = await User.findById(targetUserId).select(
+    "username avatarUrl createdAt",
+  );
 
   if (!targetUser) throw new HttpError(404, "User not found.");
   const anotherUser = {
     id: targetUser.id,
     username: targetUser.username,
+    avatarUrl: targetUser.avatarUrl,
     isOnline: isOnline(targetUser.id),
     lastReadMessageId: null as string | null,
     createdAt: targetUser.createdAt,
@@ -207,13 +210,13 @@ export const listConversations = async (currentUserId: string) => {
   const users = await User.find({
     _id: { $in: otherMemberShips.map((m) => m.userId) },
   })
-    .select("username createdAt")
+    .select("username avatarUrl createdAt")
     .lean();
 
   const usernameById = new Map(
     users.map((u) => [
       u._id.toString(),
-      { username: u.username, createdAt: u.createdAt },
+      { username: u.username, avatarUrl: u.avatarUrl, createdAt: u.createdAt },
     ]),
   );
 
@@ -227,6 +230,7 @@ export const listConversations = async (currentUserId: string) => {
       anotherUserByConversation.set(m.conversationId.toString(), {
         id: userId,
         username: username.username,
+        avatarUrl: username.avatarUrl ?? null,
         isOnline: isOnline(userId),
         lastReadMessageId: m.lastReadMessageId?.toString() ?? null,
         createdAt: username.createdAt,
@@ -276,12 +280,13 @@ export const getConversationById = async (
       .lean();
     if (otherMemberShip) {
       const user = await User.findById(otherMemberShip.userId)
-        .select("username createdAt")
+        .select("username avatarUrl createdAt")
         .lean();
       if (user) {
         anotherUser = {
           id: user._id.toString(),
           username: user.username,
+          avatarUrl: user.avatarUrl ?? null,
           isOnline: isOnline(user._id.toString()),
           lastReadMessageId:
             otherMemberShip.lastReadMessageId?.toString() ?? null,

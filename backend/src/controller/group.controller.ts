@@ -3,10 +3,13 @@ import { createGroup } from "../services/conversation.service.js";
 import { emitConversationChanged, emitToConversation } from "../socket/emit.js";
 import {
   addMembers,
+  clearGroupAvatar,
+  createGroupAvatarSignature,
   deleteGroup,
   leaveGroup,
   removeMembers,
   renameGroup,
+  setGroupAvatar,
   setMemberRole,
 } from "../services/group.service.js";
 import { MessageItem } from "../types/message.js";
@@ -170,6 +173,66 @@ export const deleteGroupConversation = async (
     const membersIds = await deleteGroup(conversationId, currentUserId);
     void emitConversationChanged(conversationId, membersIds);
     res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Post Avatar For Group
+export const createGroupAvatar = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const conversationId = req.params.id as string;
+    const userId = req.user!.id;
+
+    const signature = await createGroupAvatarSignature(conversationId, userId);
+    res.status(200).json({ signature });
+  } catch (error) {
+    next(error);
+  }
+};
+
+//Change and save Group Avatar
+export const saveGroupAvatar = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const conversationId = req.params.id as string;
+    const userId = req.user!.id;
+    const { url, publicId } = req.body;
+
+    const systemMessage = await setGroupAvatar(conversationId, userId, {
+      url,
+      publicId,
+    });
+
+    publish(conversationId, systemMessage);
+
+    res.status(200).end();
+  } catch (error) {
+    next(error);
+  }
+};
+
+// clear Group Avatar
+export const removeGroupAvatar = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const conversationId = req.params.id as string;
+    const userId = req.user!.id;
+
+    const systemMessage = await clearGroupAvatar(conversationId, userId);
+    publish(conversationId, systemMessage);
+
+    res.status(200).end();
   } catch (error) {
     next(error);
   }

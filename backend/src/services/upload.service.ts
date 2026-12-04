@@ -1,10 +1,16 @@
 import crypto from "node:crypto";
 import { env } from "../config/env.js";
+import { assertMember } from "../utils/memberShip.js";
 
 type UploadParams = Record<string, string | number | boolean>;
 
-// Cloudinary signs the sorted "key=value" pairs joined with "&", followed by the API secret (SHA-1).
+export const userAvatarPublicId = (userId: string) =>
+  `nexora/avatars/users/${userId}`;
 
+export const groupAvatarPublicId = (conversationId: string) =>
+  `nexora/avatars/groups/${conversationId}`;
+
+// Cloudinary signs the sorted "key=value" pairs joined with "&", followed by the API secret (SHA-1).
 const sign = (params: UploadParams) => {
   const toSign = Object.keys(params)
     .sort()
@@ -16,6 +22,34 @@ const sign = (params: UploadParams) => {
     .update(toSign + env.CLOUDINARY_API_SECRET)
     .digest("hex");
 };
+
+// Upload Audio Signature
+export const createAudioUploadSignature = async (
+  conversationId: string,
+  userId: string,
+) => {
+  await assertMember(conversationId, userId);
+
+  const timestamp = Math.floor(Date.now() / 1000);
+  const folder = `nexora/audio/${conversationId}`;
+  // Cloudinary signs the sorted params ("a=1&b=2") followed by the API secret, using SHA-1.
+  const signature = crypto
+    .createHash("sha1")
+    .update(
+      `folder=${folder}&timestamp=${timestamp}${env.CLOUDINARY_API_SECRET}`,
+    )
+    .digest("hex");
+
+  return {
+    cloudName: env.CLOUDINARY_CLOUD_NAME,
+    apiKey: env.CLOUDINARY_API_KEY,
+    timestamp,
+    folder,
+    signature,
+  };
+};
+
+// Upload Signature
 
 export const createUploadSignature = async (
   resourceType: "image" | "video",
@@ -33,3 +67,25 @@ export const createUploadSignature = async (
 };
 
 export default createUploadSignature;
+
+// Upload Image Signature
+export const createImageUploadSignature = async (
+  conversationId: string,
+  userId: string,
+) => {
+  await assertMember(conversationId, userId);
+  return createUploadSignature("image", {
+    folder: `/nexora/image/${conversationId}`,
+    allowed_formats: "jpg,png,webp,gif",
+  });
+};
+
+// Upload Avatar Signature
+export const createAvatarUploadSignature = async (publicId: string) => {
+  createUploadSignature("image", {
+    publicId: publicId,
+    overwrite: true,
+    invalidate: true,
+    allowed_formats: "jpg,png,webp",
+  });
+};

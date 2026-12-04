@@ -9,3 +9,7 @@ export const searchUserValidation = [
     .isLength({ min: 2, max: 50 })
     .withMessage("Search query must be between 2 and 50 characters."),
 ];
+
+
+
+

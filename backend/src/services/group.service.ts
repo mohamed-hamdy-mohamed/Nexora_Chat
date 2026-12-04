@@ -7,6 +7,11 @@ import HttpError from "../utils/httpError.js";
 import User from "../models/user.model.js";
 import { MessageItem } from "../types/message.js";
 import { createSystemMessage } from "../utils/system-message.js";
+import {
+  createAvatarUploadSignature,
+  groupAvatarPublicId,
+} from "./upload.service.js";
+import { assertValidAvatar } from "../utils/assert-image.js";
 
 const MAX_GROUP_MEMBERS = 50;
 
@@ -240,4 +245,55 @@ export const deleteGroup = async (
   await deleteConversationData(conversationId);
 
   return members.map((m) => m.userId.toString());
+};
+
+// create Group Avatar
+
+export const createGroupAvatarSignature = async (
+  conversationId: string,
+  userId: string,
+) => {
+  await assertGroupAdmin(conversationId, userId);
+  return createAvatarUploadSignature(groupAvatarPublicId(conversationId));
+};
+
+// setGroupAvatar
+export const setGroupAvatar = async (
+  conversationId: string,
+  userId: string,
+  avatar: { url: string; publicId: string },
+) => {
+  await assertGroupAdmin(conversationId, userId);
+
+  assertValidAvatar(groupAvatarPublicId(conversationId), avatar);
+
+  await Conversation.updateOne(
+    { _id: conversationId },
+    { avatarUrl: avatar.url },
+  );
+
+  return announce(
+    conversationId,
+    userId,
+    (actor) => `${actor} changed the group photo`,
+  );
+};
+
+// clearGroupAvatar
+export const clearGroupAvatar = async (
+  conversationId: string,
+  userId: string,
+) => {
+  await assertGroupAdmin(conversationId, userId);
+
+  await Conversation.updateOne(
+    { _id: conversationId },
+    { $unset: { avatarUrl: "" } },
+  );
+
+  return announce(
+    conversationId,
+    userId,
+    (actor) => `${actor} removed the group photo`,
+  );
 };

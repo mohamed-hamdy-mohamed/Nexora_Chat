@@ -9,22 +9,11 @@ import Conversation from "../models/conversation.model.js";
 import Message from "../models/message.model.js";
 import HttpError from "../utils/httpError.js";
 import MemberShip from "../models/member.model.js";
-import { assertValidAudio } from "../utils/audio.js";
+import { assertValidAudio } from "../utils/assert-audio.js";
 import createUploadSignature from "./upload.service.js";
 import { assertValidImage } from "../utils/assert-image.js";
 
 const DEFAULT_LIMIT = 30;
-
-export const createImageUploadSignature = async (
-  conversationId: string,
-  userId: string,
-) => {
-  await assertMember(conversationId, userId);
-  return createUploadSignature("image", {
-    folder: `/nexora/image/${conversationId}`,
-    allowed_formats: "jpg,png,webp,gif",
-  });
-};
 
 export const toMessageItem = (message: MessageLike): MessageItem => ({
   id: message._id.toString(),

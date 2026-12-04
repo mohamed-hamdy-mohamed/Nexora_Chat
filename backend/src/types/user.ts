@@ -7,6 +7,7 @@ export interface IUser {
   password: string;
   message?: string;
   role: UserRole;
+  avatarUrl?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -16,10 +17,12 @@ export type PublicUser = {
   username: string;
   email: string;
   role: UserRole;
+  avatarUrl?: string | null;
 };
 
 export type UserSearchResult = {
   id: string;
   username: string;
   createdAt: string;
+  avatarUrl?: string | null;
 };
