@@ -11,7 +11,11 @@ const messageSchema = new Schema<IMessage>(
       required: true,
     },
     senderId: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    type: { type: String, enum: ["text", "audio", "system"], default: "text" },
+    type: {
+      type: String,
+      enum: ["text", "audio", "image", "system"],
+      default: "text",
+    },
     text: {
       type: String,
       trim: true,
@@ -26,6 +30,17 @@ const messageSchema = new Schema<IMessage>(
           url: { type: String, required: true },
           publicId: { type: String, required: true },
           durationSec: { type: Number, required: true, min: 0.5, max: 300 },
+        },
+        { _id: false },
+      ),
+    },
+    image: {
+      type: new Schema(
+        {
+          url: { type: String, required: true },
+          publicId: { type: String, required: true },
+          width: { type: Number, required: true, min: 1 },
+          height: { type: Number, required: true, min: 1 },
         },
         { _id: false },
       ),

@@ -195,7 +195,11 @@ export const listConversations = async (currentUserId: string) => {
       m._id.toString(),
       m.type === "audio"
         ? "🎤 Voice message"
-        : (m.text ?? "").slice(0, PREVIEW_LENGTH),
+        : m.type === "image"
+          ? m.text
+            ? `📷 ${m.text}`
+            : "📷 Photo"
+          : (m.text ?? "").slice(0, PREVIEW_LENGTH),
     ]),
   );
 

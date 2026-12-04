@@ -4,33 +4,26 @@ import {
   SendMessagePayload,
 } from "../types/message.js";
 import { assertMember } from "../utils/memberShip.js";
-import Conversation from "../models/conversation.model.js";
 import mongoose from "mongoose";
+import Conversation from "../models/conversation.model.js";
 import Message from "../models/message.model.js";
 import HttpError from "../utils/httpError.js";
 import MemberShip from "../models/member.model.js";
 import { assertValidAudio } from "../utils/audio.js";
+import createUploadSignature from "./upload.service.js";
+import { assertValidImage } from "../utils/assert-image.js";
 
 const DEFAULT_LIMIT = 30;
 
-// System messages ("Ahmed added Sara") are created by the server only.
-export const createSystemMessage = async (
+export const createImageUploadSignature = async (
   conversationId: string,
-  actorId: string,
-  text: string,
-): Promise<MessageItem> => {
-  const message = await Message.create({
-    conversationId,
-    senderId: actorId,
-    type: "system",
-    text,
+  userId: string,
+) => {
+  await assertMember(conversationId, userId);
+  return createUploadSignature("image", {
+    folder: `/nexora/image/${conversationId}`,
+    allowed_formats: "jpg,png,webp,gif",
   });
-
-  await Conversation.updateOne(
-    { _id: conversationId },
-    { lastMessage: message._id, lastMessageAt: message.createdAt },
-  );
-  return toMessageItem(message);
 };
 
 export const toMessageItem = (message: MessageLike): MessageItem => ({
@@ -41,6 +34,13 @@ export const toMessageItem = (message: MessageLike): MessageItem => ({
   text: message.text ?? "",
   audio: message.audio
     ? { url: message.audio.url, durationSec: message.audio.durationSec }
+    : null,
+  image: message.image
+    ? {
+        url: message.image.url,
+        width: message.image.width,
+        height: message.image.height,
+      }
     : null,
   createdAt: message.createdAt.toISOString(),
 });
@@ -53,6 +53,10 @@ export const sendMessage = async (
   await assertMember(conversationId, senderId);
   if (payload.type === "audio") {
     assertValidAudio(conversationId, payload.audio);
+  }
+
+  if (payload.type === "image") {
+    assertValidImage(conversationId, payload.image);
   }
 
   const session = await mongoose.startSession();

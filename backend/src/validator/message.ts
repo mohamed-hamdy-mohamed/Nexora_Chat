@@ -8,11 +8,11 @@ export const sendMessageValidation = [
 
   body("type")
     .optional()
-    .isIn(["text", "audio"])
+    .isIn(["text", "audio", "image"])
     .withMessage("Invalid message type."),
 
   body("text")
-    .if(body("type").not().equals("audio"))
+    .if(body("type").not().isIn(["audio", "image"]))
     .isString()
     .withMessage("Message must be a string.")
     .bail()
@@ -20,10 +20,45 @@ export const sendMessageValidation = [
     .isLength({ min: 1, max: 2000 })
     .withMessage("Message must be between 1 and 2000 characters."),
 
+  body("text")
+    .if(body("type").equals("image"))
+    .optional()
+    .isString()
+    .withMessage("Message must be a string.")
+    .bail()
+    .trim()
+    .isLength({ max: 2000 })
+    .withMessage("Message must not exceed 2000 characters."),
+  body("image")
+    .if(body("type").equals("image"))
+    .isObject()
+    .withMessage("Image data is required."),
+
+  body("image.url")
+    .if(body("type").equals("image"))
+    .isURL({ protocols: ["https"], require_protocol: true })
+    .withMessage("Invalid image URL."),
+
+  body("image.publicId")
+    .if(body("type").equals("image"))
+    .isString()
+    .notEmpty()
+    .withMessage("Invalid image public ID."),
+
+  body("image.width")
+    .if(body("type").equals("image"))
+    .isInt({ min: 1, max: 10000 })
+    .withMessage("Invalid image width."),
+
+  body("image.height")
+    .if(body("type").equals("image"))
+    .isInt({ min: 1, max: 10000 })
+    .withMessage("Invalid image height."),
+
   body("audio")
     .if(body("type").equals("audio"))
     .isObject()
-    .withMessage("Audio data is required."),
+    .withMessage("audio must be a string."),
 
   body("audio.url")
     .if(body("type").equals("audio"))
@@ -64,3 +99,5 @@ export const markReadValidation = [
 ];
 
 export const sendAudioValidation = [conversationIdRule()];
+
+export const sendImageValidation = [conversationIdRule()];

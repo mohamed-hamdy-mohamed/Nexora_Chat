@@ -5,13 +5,8 @@ import Conversation from "../models/conversation.model.js";
 import { assertGroupAdmin, requireGroupMember } from "../utils/memberShip.js";
 import HttpError from "../utils/httpError.js";
 import User from "../models/user.model.js";
-import {
-  IMessage,
-  MessageItem,
-  SystemAction,
-  SystemMessageDetails,
-} from "../types/message.js";
-import { createSystemMessage } from "./message.service.js";
+import { MessageItem } from "../types/message.js";
+import { createSystemMessage } from "../utils/system-message.js";
 
 const MAX_GROUP_MEMBERS = 50;
 

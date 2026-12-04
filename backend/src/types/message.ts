@@ -1,38 +1,22 @@
 import { Types } from "mongoose";
 
-export type MessageType = "text" | "audio" | "system";
+export type MessageType = "text" | "audio" | "image" | "system";
 export type MessageAudio = {
   url: string;
   publicId: string;
   durationSec: number;
 };
 
-export type SystemMessageDetails = {
-  targetId?: string;
-  targetName?: string;
-  oldName?: string;
-  newName?: string;
-  oldRole?: "admin" | "member";
-  newRole?: "admin" | "member";
-};
+export type SendPayload =
+  | { type: "text"; text: string }
+  | { type: "audio"; audio: MessageAudio }
+  | { type: "image"; image: MessageImage; text?: string };
 
-export type SystemAction =
-  | "member_added"
-  | "member_removed"
-  | "member_left"
-  | "member_role_updated"
-  | "group_renamed";
-
-export type SystemTypes = {
-  action: SystemAction;
-  actorId: Types.ObjectId;
-  actorName: string;
-  targetId?: Types.ObjectId;
-  targetName?: string;
-  oldName?: string;
-  newName?: string;
-  oldRole?: "admin" | "member";
-  newRole?: "admin" | "member";
+export type MessageImage = {
+  url: string;
+  publicId: string;
+  width: number;
+  height: number;
 };
 
 export type IMessage = {
@@ -41,7 +25,7 @@ export type IMessage = {
   type: MessageType;
   text?: string;
   audio?: MessageAudio;
-  system?: SystemTypes;
+  image?: MessageImage;
   createdAt: Date;
 };
 
@@ -52,7 +36,7 @@ export type MessageItem = {
   type: MessageType;
   text: string;
   audio: { url: string; durationSec: number } | null;
-  system?: SystemTypes;
+  image: { url: string; width: number; height: number } | null;
   createdAt: string;
 };
 
@@ -64,6 +48,7 @@ export type SendMessagePayload =
   | {
       type: "audio";
       audio: MessageAudio;
-    };
+    }
+  | { type: "image"; image: MessageImage };
 
 export type MessageLike = IMessage & { _id: Types.ObjectId };

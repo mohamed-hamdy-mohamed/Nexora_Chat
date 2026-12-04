@@ -1,11 +1,13 @@
 import { Request, Response, NextFunction } from "express";
 import {
+  createImageUploadSignature,
   listMessages,
   markRead,
   sendMessage,
 } from "../services/message.service.js";
 import { emitToConversation } from "../socket/emit.js";
 import { createAudioUploadSignature } from "../services/audio.service.js";
+import { SendMessagePayload } from "../types/message.js";
 
 // POST /api/conversations/:id/messages
 export const postMessage = async (
@@ -16,7 +18,7 @@ export const postMessage = async (
   try {
     const conversationId = req.params.id as string;
     const currentUserId = req.user!.id;
-    const payload = req.body;
+    const payload: SendMessagePayload = req.body;
 
     const message = await sendMessage(conversationId, currentUserId, payload);
     void emitToConversation(conversationId, "newMessage", message);
@@ -86,6 +88,23 @@ export const createAudioSignature = async (
     const userId = req.user!.id;
 
     const signature = await createAudioUploadSignature(conversationId, userId);
+
+    res.status(200).json(signature);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Create Audio Signature
+export const createImageSignature = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const conversationId = req.params.id as string;
+    const userId = req.user!.id;
+    const signature = await createImageUploadSignature(conversationId, userId);
 
     res.status(200).json(signature);
   } catch (error) {
