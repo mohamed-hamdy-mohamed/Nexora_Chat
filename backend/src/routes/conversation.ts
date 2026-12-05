@@ -9,6 +9,7 @@ import {
   directConversationValidation,
 } from "../validator/conversation.js";
 import {
+  deleteMyGroupMembership,
   getAllConversations,
   getConversation,
   startDirectConversation,
@@ -114,6 +115,13 @@ router.patch(
 
 // Delete Group Conversation
 router.delete("/:id", groupIdValidation, authValidate, deleteGroupConversation);
+
+router.delete(
+  "/:id/membership",
+  groupIdValidation,
+  authValidate,
+  deleteMyGroupMembership,
+);
 
 // create Group Avatar
 router.post(

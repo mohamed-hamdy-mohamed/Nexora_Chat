@@ -12,15 +12,30 @@ import buildDirectKey from "../utils/directKey.js";
 import HttpError from "../utils/httpError.js";
 import MemberShip from "../models/member.model.js";
 import { HydratedDocument } from "mongoose";
-import { getMemberShip } from "../utils/memberShip.js";
+import { getMemberShip, getMemberShipAnyStatus } from "../utils/memberShip.js";
 import { isOnline } from "./presence.service.js";
 import Message from "../models/message.model.js";
+import { MembershipStatus } from "../types/membership.js";
 
 // Members of a group, oldest first (the creator comes first).
 const getGroupMembers = async (
   conversationId: string,
+  ownerId: String,
 ): Promise<ConversationMember[]> => {
-  const memberships = await MemberShip.find({ conversationId })
+  // Get Conversation to Get the Owner
+
+  const conversation = await Conversation.findById(conversationId)
+    .select("createdBy")
+    .lean();
+
+  if (!conversation) {
+    throw new HttpError(404, "Conversation not found.");
+  }
+
+  const memberships = await MemberShip.find({
+    conversationId,
+    $or: [{ status: "active" }, { status: { $exists: false } }],
+  })
     .select("userId role lastReadMessageId")
     .sort({ createdAt: 1 })
     .lean();
@@ -47,9 +62,9 @@ const getGroupMembers = async (
           {
             id: userId,
             username: user.username,
-            avatarUrl: user.avatarUrl,
-
+            avatarUrl: user.avatarUrl ?? null,
             role: m.role,
+            isOwner: userId === ownerId,
             isOnline: isOnline(userId),
             lastReadMessageId: m.lastReadMessageId?.toString() ?? null,
           },
@@ -62,6 +77,7 @@ const toListItem = (
   conversation: ConversationLike,
   anotherUser: ConversationUser | null,
   lastMessagePreview: string | null = null,
+  memberShipStatus: MembershipStatus = "active",
 ): ConversationListItem => ({
   id: conversation._id.toString(),
   type: conversation.type,
@@ -71,6 +87,7 @@ const toListItem = (
   lastMessageAt: conversation.lastMessageAt?.toISOString() ?? null,
   createdAt: conversation.createdAt.toISOString(),
   lastMessagePreview,
+  memberShipStatus,
 });
 
 const LIST_LIMIT = 50;
@@ -165,9 +182,12 @@ export const listConversations = async (currentUserId: string) => {
   // 1) my memberships
 
   const myMemberShips = await MemberShip.find({ userId: currentUserId })
-    .select("conversationId")
+    .select("conversationId status leftAt")
     .lean();
   const conversationIds = myMemberShips.map((m) => m.conversationId);
+  const myById = new Map(
+    myMemberShips.map((m) => [m.conversationId.toString(), m]),
+  );
 
   // 2) Get my conversations that have at least one message, newest first
   const conversations = await Conversation.find({
@@ -243,12 +263,29 @@ export const listConversations = async (currentUserId: string) => {
     }
   }
 
-  return conversations.map((c) =>
-    toListItem(
+  const items = conversations.map((c) => {
+    const key = c._id.toString();
+    const mine = myById.get(key);
+    const status = mine?.status ?? "active";
+
+    const item = toListItem(
       c,
-      anotherUserByConversation.get(c._id.toString()) ?? null,
+      anotherUserByConversation.get(key) ?? null,
       (c.lastMessage && previewById.get(c.lastMessage.toString())) || null,
-    ),
+      status,
+    );
+    if (status === "active") return item;
+
+    // a former member sees the moment he left, never what was said afterwards
+    return {
+      ...item,
+      lastMessageAt: mine?.leftAt?.toISOString() ?? item.lastMessageAt,
+      lastMessagePreview: status === "left" ? "You left" : "You were removed",
+    };
+  });
+
+  return items.sort((a, b) =>
+    (b.lastMessageAt ?? "").localeCompare(a.lastMessageAt ?? ""),
   );
 };
 
@@ -256,29 +293,36 @@ export const listConversations = async (currentUserId: string) => {
 
 // Get Single Conversation
 export const getConversationById = async (
-  id: string,
+  conversationId: string,
   currentUserId: string,
 ): Promise<ConversationListItem> => {
   const notFound = () => new HttpError(404, "Conversation not found.");
 
-  const memberShip = await getMemberShip(id, currentUserId);
+  // any status: a former member can still open the group to read it
+  const memberShip = await getMemberShipAnyStatus(
+    conversationId,
+    currentUserId,
+  );
   if (!memberShip) throw notFound();
 
-  const conversation = await Conversation.findById(id).lean();
+  const conversation = await Conversation.findById(conversationId).lean();
   if (!conversation) throw notFound();
 
   let anotherUser: ConversationUser | null = null;
 
   if (conversation.type === "group") {
     return {
-      ...toListItem(conversation, null),
-      members: await getGroupMembers(id),
+      ...toListItem(conversation, null, null, memberShip.status ?? "active"),
+      members: await getGroupMembers(
+        conversationId,
+        conversation.createdBy.toString(),
+      ),
     };
   }
 
   if (conversation.type === "direct") {
     const otherMemberShip = await MemberShip.findOne({
-      conversationId: id,
+      conversationId: conversationId,
       userId: { $ne: currentUserId },
     })
       .select("userId lastReadMessageId")
@@ -376,4 +420,18 @@ export const createGroup = async (
   } finally {
     await session.endSession();
   }
+};
+
+// A former member removes the group from his own list.
+export const deleteMyMembership = async (
+  conversationId: string,
+  userId: string,
+) => {
+  const membership = await getMemberShipAnyStatus(conversationId, userId);
+  if (!membership) throw new HttpError(404, "Conversation not found.");
+  if ((membership.status ?? "active") === "active") {
+    throw new HttpError(400, "Leave the group first.");
+  }
+
+  await MemberShip.deleteOne({ _id: membership._id });
 };

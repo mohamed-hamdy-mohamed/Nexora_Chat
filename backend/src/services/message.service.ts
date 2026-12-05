@@ -3,7 +3,7 @@ import {
   MessageLike,
   SendMessagePayload,
 } from "../types/message.js";
-import { assertMember } from "../utils/memberShip.js";
+import { assertMember, getMemberShipAnyStatus } from "../utils/memberShip.js";
 import mongoose from "mongoose";
 import Conversation from "../models/conversation.model.js";
 import Message from "../models/message.model.js";
@@ -77,11 +77,26 @@ export const listMessages = async (
   before?: string,
   limit: number = DEFAULT_LIMIT,
 ): Promise<{ messages: MessageItem[]; nextCursor: string | null }> => {
-  await assertMember(conversationId, senderId);
+  // any status: a former member can read the history that was visible to him
 
-  const filter = before
-    ? { conversationId, _id: { $lt: before } }
-    : { conversationId };
+  const membership = await getMemberShipAnyStatus(conversationId, senderId);
+  if (!membership)
+    throw new HttpError(403, "You are not a member of this conversation.");
+
+  const idFilter: Record<string, unknown> = {};
+  if (before) idFilter.$lt = before;
+
+  if ((membership.status ?? "active") !== "active") {
+    // a former member reads only up to the moment he left
+    if (!membership.lastVisibleMessageId)
+      return { messages: [], nextCursor: null };
+    idFilter.$lte = membership.lastVisibleMessageId;
+  }
+
+  const filter =
+    Object.keys(idFilter).length > 0
+      ? { conversationId, _id: idFilter }
+      : { conversationId };
 
   const found = await Message.find(filter)
     .sort({ _id: -1 })

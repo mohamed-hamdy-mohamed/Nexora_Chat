@@ -1,4 +1,5 @@
 import { Types } from "mongoose";
+import { MembershipStatus } from "./membership.js";
 
 export type ConversationType = "direct" | "group";
 
@@ -32,6 +33,7 @@ export type ConversationMember = {
   username: string;
   avatarUrl?: string | null;
   role: "admin" | "member";
+  isOwner: boolean;
   isOnline: boolean;
   lastReadMessageId: string | null;
 };
@@ -45,5 +47,6 @@ export type ConversationListItem = {
   lastMessageAt: string | null;
   createdAt: string;
   lastMessagePreview: string | null;
+  memberShipStatus: MembershipStatus;
   members?: ConversationMember[];
 };

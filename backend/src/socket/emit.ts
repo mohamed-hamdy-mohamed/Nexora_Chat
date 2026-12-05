@@ -9,7 +9,10 @@ export const emitToConversation = async (
   options: { exceptUserId?: string } = {},
 ) => {
   try {
-    const members = await Membership.find({ conversationId })
+    const members = await Membership.find({
+      conversationId,
+      $or: [{ status: "active" }, { status: { $exists: false } }],
+    })
       .select("userId")
       .lean();
     const rooms = members
@@ -31,7 +34,10 @@ export const emitConversationChanged = async (
   extraUserIds: string[] = [],
 ) => {
   try {
-    const members = await Membership.find({ conversationId })
+    const members = await Membership.find({
+      conversationId,
+      $or: [{ status: "active" }, { status: { $exists: false } }],
+    })
       .select("userId")
       .lean();
 

@@ -15,6 +15,7 @@ const toPublicUser = (user: HydratedDocument<IUser>): PublicUser => ({
   username: user.username,
   email: user.email,
   role: user.role,
+  avatarUrl: user.avatarUrl,
 });
 
 // Exists Email
