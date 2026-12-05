@@ -2,17 +2,21 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useMe } from "@/features/auth";
 import { listMessages } from "../api";
 import { messageQueryKeys } from "../constants/message-query-keys";
+import { systemMessageText } from "../lib/conversations";
 import type { ChatMessage, MessageItem } from "../types";
 
 function toChatMessage(
   message: MessageItem,
-  currentUserId?: string,
+  currentUser: { id: string; username: string } | null | undefined,
 ): ChatMessage {
   const fields: Omit<ChatMessage, "type" | "audio" | "image"> = {
     id: message.id,
     conversationId: message.conversationId,
-    direction: message.senderId === currentUserId ? "outgoing" : "incoming",
-    body: message.text,
+    direction: message.senderId === currentUser?.id ? "outgoing" : "incoming",
+    body:
+      message.type === "system"
+        ? systemMessageText(message.text, message.senderId, currentUser)
+        : message.text,
     sentAt: message.createdAt,
     senderId: message.senderId,
   };
@@ -37,9 +41,6 @@ function toChatMessage(
     case "system":
       return { ...fields, type: "system", audio: null, image: null };
   }
-
-  const exhaustiveCheck: never = message;
-  return exhaustiveCheck;
 }
 
 export function useMessages(conversationId?: string) {
@@ -59,7 +60,7 @@ export function useMessages(conversationId?: string) {
     ? [...query.data.pages]
         .reverse()
         .flatMap((page) => page.messages)
-        .map((message) => toChatMessage(message, me?.id))
+        .map((message) => toChatMessage(message, me))
     : [];
 
   return { ...query, messages };

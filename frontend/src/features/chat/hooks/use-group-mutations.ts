@@ -117,9 +117,5 @@ export function useDeleteGroup(conversationId: string) {
 }
 
 export function useDeleteMyMembership(conversationId: string) {
-  return useGroupMutation(
-    conversationId,
-    (id) => deleteMyMembership(id),
-    true,
-  );
+  return useGroupMutation(conversationId, (id) => deleteMyMembership(id), true);
 }

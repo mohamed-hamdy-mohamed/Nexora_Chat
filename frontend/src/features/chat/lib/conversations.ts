@@ -36,3 +36,24 @@ export function messageSenderLabel(
       ?.username ?? "Former member"
   );
 }
+
+/**
+ * System text is stored as "{actor} added …".
+ * When the actor is the signed-in user, that leading name is shown as "You".
+ */
+export function systemMessageText(
+  text: string,
+  senderId: string,
+  currentUser: { id: string; username: string } | null | undefined,
+) {
+  if (!currentUser || senderId !== currentUser.id) return text;
+
+  const actor = currentUser.username;
+  if (!actor) return text;
+  if (text === actor) return "You";
+
+  const prefix = `${actor} `;
+  if (!text.startsWith(prefix)) return text;
+
+  return `You ${text.slice(prefix.length)}`;
+}
