@@ -79,7 +79,7 @@ export function MessageComposerInput({
           variant="ghost"
           size="icon"
           aria-label="Attach image"
-          className="mb-0.5 size-9 rounded-xl text-muted-foreground hover:bg-accent"
+          className="mb-0.5 size-9 rounded-xl text-foreground hover:bg-accent"
           disabled={isSending || isSendingImage}
           onClick={onAttachImage}
         >
