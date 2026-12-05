@@ -9,7 +9,7 @@ import { UserProfileModal } from "./user-profile-modal";
 
 type UserInfoViewProps = {
   user: Pick<UserSearchResult, "username"> &
-    Partial<Pick<UserSearchResult, "createdAt">>;
+    Partial<Pick<UserSearchResult, "createdAt" | "avatarUrl">>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
@@ -51,7 +51,8 @@ export function UserInfoView({ user, open, onOpenChange }: UserInfoViewProps) {
             >
               <Avatar
                 aria-hidden="true"
-                alt=""
+                alt={user.username}
+                avatarUrl={user.avatarUrl}
                 fallback={letters}
                 size="xl"
                 className="size-20 border-transparent bg-primary text-2xl text-primary-foreground"

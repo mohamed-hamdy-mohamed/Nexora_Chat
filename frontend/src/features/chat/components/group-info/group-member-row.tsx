@@ -29,8 +29,11 @@ export function GroupMemberRow({
 }: GroupMemberRowProps) {
   const [confirmRemove, setConfirmRemove] = useState(false);
   const isYou = member.id === actions.currentUserId;
-  const canManage = Boolean(actions.onAction) && !isYou;
+  const canManage =
+    Boolean(actions.onAction) && (member.isOwner ? isYou : !isYou);
   const canDemote = actions.adminCount > 1;
+  const canChangeRole = canManage && (member.role === "member" || canDemote);
+  const canRemove = canManage && !member.isOwner;
   const nextRoleAction = member.role === "admin" ? "demote" : "promote";
 
   function runAction(action: GroupMemberAction) {
@@ -44,7 +47,8 @@ export function GroupMemberRow({
         <span className="relative inline-flex shrink-0">
           <Avatar
             aria-hidden="true"
-            alt=""
+            alt={member.username}
+            avatarUrl={member.avatarUrl}
             fallback={initials(member.username) || "?"}
             size="md"
           />
@@ -61,12 +65,13 @@ export function GroupMemberRow({
           {member.username}
         </span>
         {isYou ? <Badge variant="muted">You</Badge> : null}
+        {member.isOwner ? <Badge variant="outline">Owner</Badge> : null}
         {member.role === "admin" ? (
           <Badge variant="primary">Admin</Badge>
         ) : null}
-        {canManage ? (
+        {canChangeRole || canRemove ? (
           <span className="flex shrink-0 items-center gap-1">
-            {member.role === "member" || canDemote ? (
+            {canChangeRole ? (
               <Button
                 type="button"
                 variant="ghost"
@@ -91,21 +96,23 @@ export function GroupMemberRow({
                 )}
               </Button>
             ) : null}
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={`Remove ${member.username} from ${groupName}`}
-              title="Remove from group"
-              disabled={actions.disabled}
-              onClick={() => setConfirmRemove(true)}
-            >
-              {actions.pendingAction === `${member.id}:remove` ? (
-                <Spinner size="sm" label="" />
-              ) : (
-                <UserMinus aria-hidden="true" />
-              )}
-            </Button>
+            {canRemove ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Remove ${member.username} from ${groupName}`}
+                title="Remove from group"
+                disabled={actions.disabled}
+                onClick={() => setConfirmRemove(true)}
+              >
+                {actions.pendingAction === `${member.id}:remove` ? (
+                  <Spinner size="sm" label="" />
+                ) : (
+                  <UserMinus aria-hidden="true" />
+                )}
+              </Button>
+            ) : null}
           </span>
         ) : null}
       </li>

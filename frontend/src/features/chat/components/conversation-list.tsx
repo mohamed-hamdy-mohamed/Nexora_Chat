@@ -13,6 +13,7 @@ export function ConversationList({
   filter?: "all" | "unread";
 }) {
   const conversations = useConversations();
+
   const items = conversations.data ?? [];
   const visibleItems =
     filter === "unread"

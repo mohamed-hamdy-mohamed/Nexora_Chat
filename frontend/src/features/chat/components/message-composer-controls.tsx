@@ -20,7 +20,7 @@ import {
 import type { VoiceRecordingState } from "../hooks/use-voice-recording";
 
 const sendActionClassName =
-  "rounded-full bg-[#00a884] text-white shadow-sm hover:bg-[#008f72] dark:bg-[#00a884] dark:text-white dark:hover:bg-[#008f72]";
+  "rounded-full bg-message-outgoing text-white shadow-sm ";
 
 type MessageComposerInputProps = {
   conversationName: string;
@@ -109,7 +109,7 @@ export function MessageComposerInput({
             disabled={isSending || isSendingImage}
             className={cn(sendActionClassName, "mb-0.5 mr-0.5 size-9 shrink-0")}
           >
-            <Send aria-hidden="true" className="fill-current" />
+            <Send aria-hidden="true" className="fill-current " />
           </Button>
         ) : (
           <Button
@@ -121,7 +121,7 @@ export function MessageComposerInput({
                 ? "Requesting microphone"
                 : "Record voice message"
             }
-            className="mb-0.5 mr-0.5 size-9 rounded-full text-muted-foreground hover:bg-accent"
+            className="mb-0.5 mr-0.5 size-9 rounded-full text-foreground hover:bg-accent "
             disabled={isPreparingRecording || isSending || isSendingImage}
             aria-busy={isPreparingRecording}
             onClick={onStartRecording}

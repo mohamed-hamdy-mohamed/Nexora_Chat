@@ -1,10 +1,15 @@
 import { useState, type FormEvent, type KeyboardEvent } from "react";
 import { Pencil } from "lucide-react";
 import { initials } from "@/lib/initials";
-import { Avatar, Button, InputField, Spinner } from "@/shared/components";
+import { AvatarCropDialog } from "@/shared/avatar/avatar-crop-dialog";
+import { AvatarEditor } from "@/shared/avatar/avatar-editor";
+import { useAvatarUpload } from "@/shared/avatar/use-avatar-upload";
+import { Button, InputField, Spinner } from "@/shared/components";
 import { groupNameMaxLength } from "../../lib/conversations";
 
 type GroupInfoHeaderProps = {
+  conversationId: string;
+  avatarUrl?: string | null;
   name: string;
   memberCount: number;
   onlineCount: number;
@@ -14,6 +19,8 @@ type GroupInfoHeaderProps = {
 };
 
 export function GroupInfoHeader({
+  conversationId,
+  avatarUrl,
   name,
   memberCount,
   onlineCount,
@@ -21,6 +28,7 @@ export function GroupInfoHeader({
   isSaving,
   onSave,
 }: GroupInfoHeaderProps) {
+  const upload = useAvatarUpload({ kind: "group", conversationId });
   const [editing, setEditing] = useState(false);
   const [draftName, setDraftName] = useState(name);
   const [error, setError] = useState<string>();
@@ -53,12 +61,27 @@ export function GroupInfoHeader({
 
   return (
     <header className="flex flex-col items-center gap-3 border-b border-border bg-secondary/40 px-5 py-6 text-center">
-      <Avatar
-        aria-hidden="true"
-        alt=""
-        fallback={initials(name) || "G"}
+      <AvatarEditor
+        name={name}
+        avatarUrl={avatarUrl}
         size="xl"
         className="size-20 bg-primary text-2xl text-primary-foreground"
+        fallback={initials(name) || "G"}
+        canEdit={canEdit}
+        isSaving={upload.isSaving}
+        progress={upload.progress}
+        onChooseFile={upload.chooseFile}
+        onRemove={() => {
+          void upload.remove();
+        }}
+      />
+      <AvatarCropDialog
+        file={upload.cropFile}
+        name={name}
+        isSaving={upload.isSaving}
+        progress={upload.progress}
+        onCancel={upload.cancelCrop}
+        onConfirm={upload.upload}
       />
       {editing ? (
         <form className="flex w-full flex-col gap-2" onSubmit={submit}>

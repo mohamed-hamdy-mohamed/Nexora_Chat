@@ -1,13 +1,28 @@
 import { apiClient } from "@/lib/api-client";
-import type { ConversationListItem } from "../types";
+import type { ConversationListItem, MembershipStatus } from "../types";
+
+type ConversationWire = Omit<ConversationListItem, "membershipStatus"> & {
+  memberShipStatus?: MembershipStatus;
+  membershipStatus?: MembershipStatus;
+};
 
 type ConversationResponse = {
-  conversation: ConversationListItem;
+  conversation: ConversationWire;
 };
 
 type ConversationListResponse = {
-  conversations: ConversationListItem[];
+  conversations: ConversationWire[];
 };
+
+function normalizeConversation(
+  conversation: ConversationWire,
+): ConversationListItem {
+  const { memberShipStatus, membershipStatus, ...rest } = conversation;
+  return {
+    ...rest,
+    membershipStatus: membershipStatus ?? memberShipStatus ?? "active",
+  };
+}
 
 export async function listConversations(signal?: AbortSignal) {
   const { data } = await apiClient.get<ConversationListResponse>(
@@ -15,7 +30,7 @@ export async function listConversations(signal?: AbortSignal) {
     { signal },
   );
 
-  return data.conversations;
+  return data.conversations.map(normalizeConversation);
 }
 
 export async function getConversation(
@@ -27,7 +42,7 @@ export async function getConversation(
     { signal },
   );
 
-  return data.conversation;
+  return normalizeConversation(data.conversation);
 }
 
 export async function markConversationRead(
@@ -46,7 +61,7 @@ export async function startDirectConversation(userId: string) {
     { userId },
   );
 
-  return data.conversation;
+  return normalizeConversation(data.conversation);
 }
 
 export async function createGroupConversation(
@@ -58,7 +73,7 @@ export async function createGroupConversation(
     { name, memberIds },
   );
 
-  return data.conversation;
+  return normalizeConversation(data.conversation);
 }
 
 export async function addConversationMembers(
@@ -112,5 +127,11 @@ export async function updateGroupConversationName(
 export async function deleteGroupConversation(conversationId: string) {
   await apiClient.delete(
     `/conversations/${encodeURIComponent(conversationId)}`,
+  );
+}
+
+export async function deleteMyMembership(conversationId: string) {
+  await apiClient.delete(
+    `/conversations/${encodeURIComponent(conversationId)}/membership`,
   );
 }

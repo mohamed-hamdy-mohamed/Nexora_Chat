@@ -11,6 +11,7 @@ type GroupChatIdentityProps = {
   title: string;
   memberCount?: number;
   typingLabel: string | null;
+  avatarUrl?: string | null;
 };
 
 export function GroupChatIdentity({
@@ -18,6 +19,7 @@ export function GroupChatIdentity({
   title,
   memberCount,
   typingLabel,
+  avatarUrl,
 }: GroupChatIdentityProps) {
   const [infoOpen, setInfoOpen] = useState(false);
 
@@ -29,7 +31,12 @@ export function GroupChatIdentity({
         aria-label={`View info for ${title}`}
         onClick={() => setInfoOpen(true)}
       >
-        <GroupAvatar size="md" className="border-white/40" />
+        <GroupAvatar
+          size="md"
+          className="border-white/40"
+          avatarUrl={avatarUrl}
+          alt={title}
+        />
       </button>
       <h1 className="flex min-w-0 flex-1 flex-col items-start font-heading text-sm font-semibold text-header-foreground">
         <button

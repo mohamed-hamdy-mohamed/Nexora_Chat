@@ -25,13 +25,16 @@ function readAuthUser(data: unknown): AuthUser {
   }
 
   const record = user as Record<string, unknown>;
-  const { id, username, email, role } = record;
+  const { id, username, email, role, avatarUrl } = record;
 
   if (
     typeof id !== "string" ||
     typeof username !== "string" ||
     typeof email !== "string" ||
     typeof role !== "string" ||
+    (typeof avatarUrl !== "string" &&
+      typeof avatarUrl !== "undefined" &&
+      avatarUrl !== null) ||
     !userRoles.has(role as UserRole)
   ) {
     throw new Error("Missing user");
@@ -42,6 +45,8 @@ function readAuthUser(data: unknown): AuthUser {
     username,
     email,
     role: role as UserRole,
+    avatarUrl:
+      typeof avatarUrl === "string" && avatarUrl.trim() ? avatarUrl : null,
   };
 }
 

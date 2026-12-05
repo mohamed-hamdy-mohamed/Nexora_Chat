@@ -20,7 +20,8 @@ export function SidebarProfile({ compact = false }: { compact?: boolean }) {
     >
       <Avatar
         aria-hidden="true"
-        alt=""
+        alt={name}
+        avatarUrl={data?.avatarUrl}
         fallback={initials(name) || "?"}
         size="md"
         className="border-transparent bg-primary text-primary-foreground"

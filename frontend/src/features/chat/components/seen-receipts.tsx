@@ -7,6 +7,7 @@ import { formatMessageTime } from "../lib/message-time";
 export type SeenReceipt = {
   id: string;
   username: string;
+  avatarUrl?: string | null;
   /** Backend seen time. Omitted when the API does not provide one. */
   seenAt?: string | null;
 };
@@ -77,7 +78,8 @@ export function SeenReceipts({
             <Avatar
               key={reader.id}
               aria-hidden="true"
-              alt=""
+              alt={reader.username}
+              avatarUrl={reader.avatarUrl}
               fallback={initials(reader.username) || "?"}
               size="sm"
               className={cn(
@@ -93,9 +95,7 @@ export function SeenReceipts({
             <span
               className={cn(
                 "inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[0.5rem] leading-none font-medium",
-                below
-                  ? "border border-border bg-surface"
-                  : "bg-current/15",
+                below ? "border border-border bg-surface" : "bg-current/15",
                 visible.length > 0 && "-ml-1",
               )}
             >
@@ -130,7 +130,8 @@ export function SeenReceipts({
               {seenBy.map((reader) => (
                 <li key={reader.id} className="flex min-w-0 items-center gap-2">
                   <Avatar
-                    alt=""
+                    alt={reader.username}
+                    avatarUrl={reader.avatarUrl}
                     fallback={initials(reader.username) || "?"}
                     size="sm"
                     className="size-6 bg-secondary text-[0.625rem]"

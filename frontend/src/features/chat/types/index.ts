@@ -3,6 +3,7 @@ export type {
   ConversationListItem,
   ConversationMember,
   ConversationType,
+  MembershipStatus,
   ConversationUser,
   MessageDirection,
   MessageItem,

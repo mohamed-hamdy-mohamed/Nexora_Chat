@@ -59,7 +59,7 @@ export function GroupInfoDialog({
   }
 
   const content = {
-    view,
+    view: data.isAdmin ? view : "members",
     groupName: data.groupName,
     members: data.members,
     isAdmin: data.isAdmin,
@@ -95,6 +95,8 @@ export function GroupInfoDialog({
             </Button>
           </div>
           <GroupInfoHeader
+            conversationId={conversationId}
+            avatarUrl={data.query.data?.avatarUrl}
             name={data.groupName}
             memberCount={data.members?.length ?? 0}
             onlineCount={data.onlineCount}
@@ -109,10 +111,20 @@ export function GroupInfoDialog({
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <GroupInfoContent model={content} />
           </div>
-          {data.currentMember ? (
+          {data.isFormerMember ? (
             <GroupDangerZone
               groupName={data.groupName}
-              canDelete={data.isAdmin}
+              canLeave={false}
+              canDelete
+              deleteForEveryone={false}
+              pendingAction={data.deleteMembership.isPending ? "delete" : null}
+              onDelete={() => data.deleteMembership.mutate(undefined)}
+            />
+          ) : data.currentMember ? (
+            <GroupDangerZone
+              groupName={data.groupName}
+              canLeave
+              canDelete={data.isOwner}
               pendingAction={
                 data.leave.isPending
                   ? "leave"

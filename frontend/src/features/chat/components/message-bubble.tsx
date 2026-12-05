@@ -14,6 +14,7 @@ export type { SeenReceipt };
 type MessageBubbleProps = {
   message: ChatMessage;
   senderLabel: string;
+  senderAvatarUrl?: string | null;
   seenBy?: readonly SeenReceipt[];
   isGroup?: boolean;
 };
@@ -77,6 +78,7 @@ function renderBubbleContent(
 export function MessageBubble({
   message,
   senderLabel,
+  senderAvatarUrl = null,
   seenBy = [],
   isGroup = false,
 }: MessageBubbleProps) {
@@ -110,7 +112,8 @@ export function MessageBubble({
       {!isOutgoing ? (
         <Avatar
           aria-hidden="true"
-          alt=""
+          alt={senderLabel}
+          avatarUrl={senderAvatarUrl}
           fallback={initials(senderLabel) || "?"}
           size="sm"
           className="mb-0.5 size-7 border-white/30 bg-secondary text-[0.625rem]"
@@ -196,7 +199,8 @@ export function MessageBubble({
                 key={reader.id}
                 title={`Seen by ${reader.username}. Read time is not available.`}
                 aria-label={`Seen by ${reader.username}; read time is not available`}
-                alt=""
+                alt={reader.username}
+                avatarUrl={reader.avatarUrl}
                 fallback={initials(reader.username) || "?"}
                 size="sm"
                 className="size-5 border-white/30 bg-secondary text-[0.5rem]"

@@ -7,6 +7,7 @@ import { queryKeys } from "@/lib/query-keys";
 import {
   addConversationMembers,
   deleteGroupConversation,
+  deleteMyMembership,
   leaveConversation,
   removeConversationMember,
   updateConversationMemberRole,
@@ -25,6 +26,7 @@ function useGroupMutation<TVariables>(
   conversationId: string,
   mutationFn: MutationFunction<TVariables>,
   removeConversationOnSuccess = false,
+  navigateHomeOnSuccess = removeConversationOnSuccess,
 ) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -65,7 +67,7 @@ function useGroupMutation<TVariables>(
         }
       }
 
-      if (removeConversationOnSuccess) {
+      if (navigateHomeOnSuccess) {
         navigate(chatPaths.home, { replace: true });
       }
     },
@@ -84,7 +86,12 @@ export function useRemoveGroupMember(conversationId: string) {
 }
 
 export function useLeaveGroup(conversationId: string) {
-  return useGroupMutation(conversationId, (id) => leaveConversation(id), true);
+  return useGroupMutation(
+    conversationId,
+    (id) => leaveConversation(id),
+    false,
+    true,
+  );
 }
 
 export function useSetGroupMemberRole(conversationId: string) {
@@ -105,6 +112,14 @@ export function useDeleteGroup(conversationId: string) {
   return useGroupMutation(
     conversationId,
     (id) => deleteGroupConversation(id),
+    true,
+  );
+}
+
+export function useDeleteMyMembership(conversationId: string) {
+  return useGroupMutation(
+    conversationId,
+    (id) => deleteMyMembership(id),
     true,
   );
 }

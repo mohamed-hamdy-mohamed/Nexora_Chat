@@ -6,7 +6,8 @@ import { Avatar } from "@/shared/components";
 import type { UserSearchResult } from "../types";
 
 type UserProfileModalProps = {
-  user: Pick<UserSearchResult, "username">;
+  user: Pick<UserSearchResult, "username"> &
+    Partial<Pick<UserSearchResult, "avatarUrl">>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
@@ -48,7 +49,8 @@ export function UserProfileModal({
           </div>
           <Avatar
             aria-hidden="true"
-            alt=""
+            alt={user.username}
+            avatarUrl={user.avatarUrl}
             fallback={letters}
             size="xl"
             className="size-56 border-white/20 bg-secondary text-5xl text-secondary-foreground shadow-2xl sm:size-64"

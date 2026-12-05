@@ -2,6 +2,7 @@ export {
   addConversationMembers,
   createGroupConversation,
   deleteGroupConversation,
+  deleteMyMembership,
   getConversation,
   listConversations,
   leaveConversation,

@@ -4,6 +4,7 @@ import {
   useAddGroupMembers,
   useConversation,
   useDeleteGroup,
+  useDeleteMyMembership,
   useLeaveGroup,
   useRemoveGroupMember,
   useSetGroupMemberRole,
@@ -11,7 +12,10 @@ import {
 } from "../../hooks";
 import { groupMemberMaxCount } from "../../lib/conversations";
 import type { ConversationMember } from "../../types";
-import type { GroupMemberAction, GroupMemberRowActions } from "./group-member-row";
+import type {
+  GroupMemberAction,
+  GroupMemberRowActions,
+} from "./group-member-row";
 
 export function useGroupInfoData(
   conversationId: string,
@@ -23,7 +27,11 @@ export function useGroupInfoData(
   const query = useConversation(conversationId);
   const members = query.data?.type === "group" ? query.data.members : undefined;
   const currentMember = members?.find((member) => member.id === me?.id);
-  const isAdmin = currentMember?.role === "admin";
+  const membershipStatus = query.data?.membershipStatus;
+  const isFormerMember =
+    membershipStatus === "left" || membershipStatus === "removed";
+  const isAdmin = !isFormerMember && currentMember?.role === "admin";
+  const isOwner = !isFormerMember && currentMember?.isOwner === true;
   const groupName = query.data?.name?.trim() || fallbackName;
   const add = useAddGroupMembers(conversationId);
   const remove = useRemoveGroupMember(conversationId);
@@ -31,8 +39,13 @@ export function useGroupInfoData(
   const updateName = useUpdateGroupName(conversationId);
   const leave = useLeaveGroup(conversationId);
   const deleteGroup = useDeleteGroup(conversationId);
-  const adminCount = members?.filter((member) => member.role === "admin").length ?? 0;
-  const maxSelected = Math.max(0, groupMemberMaxCount + 1 - (members?.length ?? 0));
+  const deleteMembership = useDeleteMyMembership(conversationId);
+  const adminCount =
+    members?.filter((member) => member.role === "admin").length ?? 0;
+  const maxSelected = Math.max(
+    0,
+    groupMemberMaxCount + 1 - (members?.length ?? 0),
+  );
   const roleVariables = setRole.isPending ? setRole.variables : undefined;
   const pendingAction = remove.isPending
     ? `${remove.variables}:remove`
@@ -63,7 +76,8 @@ export function useGroupInfoData(
       requested.current = false;
       return;
     }
-    if (members || query.isPending || query.isFetching || requested.current) return;
+    if (members || query.isPending || query.isFetching || requested.current)
+      return;
     requested.current = true;
     void query.refetch();
   }, [members, open, query.isFetching, query.isPending, query.refetch]);
@@ -73,6 +87,8 @@ export function useGroupInfoData(
     members,
     currentMember,
     isAdmin,
+    isOwner,
+    isFormerMember,
     groupName,
     onlineCount: members?.filter((member) => member.isOnline).length ?? 0,
     maxSelected,
@@ -82,5 +98,6 @@ export function useGroupInfoData(
     updateName,
     leave,
     deleteGroup,
+    deleteMembership,
   };
 }

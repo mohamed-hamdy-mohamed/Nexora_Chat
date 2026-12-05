@@ -153,6 +153,7 @@ export function MessageList({
                       key={message.id}
                       message={message}
                       senderLabel={messageSenderLabel(conversation, message)}
+                      senderAvatarUrl={messageAvatarUrl(conversation, message)}
                       isGroup={isGroup}
                       seenBy={seenByMessageId.get(message.id)}
                     />
@@ -176,11 +177,14 @@ export function MessageList({
               <GroupAvatar
                 size="sm"
                 className="mb-0.5 size-7 border-white/30 bg-secondary"
+                avatarUrl={conversation.avatarUrl}
+                alt={title}
               />
             ) : (
               <Avatar
                 aria-hidden="true"
-                alt=""
+                alt={title}
+                avatarUrl={conversation.anotherUser?.avatarUrl}
                 fallback={initials(title) || "?"}
                 size="sm"
                 className="mb-0.5 size-7 border-white/30 bg-secondary text-[0.625rem]"
@@ -202,8 +206,24 @@ export function MessageList({
 type ReadCursor = {
   id: string;
   username: string;
+  avatarUrl?: string | null;
   lastReadMessageId?: string | null;
 };
+
+function messageAvatarUrl(
+  conversation: ConversationListItem,
+  message: ChatMessage,
+) {
+  if (message.type === "system" || message.direction === "outgoing")
+    return null;
+  if (conversation.type === "direct") {
+    return conversation.anotherUser?.avatarUrl ?? null;
+  }
+  return (
+    conversation.members?.find((member) => member.id === message.senderId)
+      ?.avatarUrl ?? null
+  );
+}
 
 /** Latest outgoing message covered by one reader's cursor. Same comparison as direct chats. */
 function latestReadOutgoingId(
@@ -231,7 +251,11 @@ function readReceiptsByMessage(
     if (!messageId) continue;
 
     const receipts = seenByMessageId.get(messageId) ?? [];
-    receipts.push({ id: reader.id, username: reader.username });
+    receipts.push({
+      id: reader.id,
+      username: reader.username,
+      avatarUrl: reader.avatarUrl ?? null,
+    });
     seenByMessageId.set(messageId, receipts);
   }
 

@@ -5,6 +5,7 @@ import { createNewMessageHandler } from "./handlers/new-message";
 import { createPresenceUpdateHandler } from "./handlers/presence-update";
 import { createReconnectHandler } from "./handlers/reconnect";
 import { createTypingUpdateHandler } from "./handlers/typing-update";
+import { createUserUpdatedHandler } from "./handlers/user-updated";
 import { resetTypingUsers } from "./typing-store";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -38,6 +39,7 @@ export function registerRealtimeHandlers(
     "message:read": createMessageReadHandler(context),
     "presence:update": createPresenceUpdateHandler(context),
     "typing:update": createTypingUpdateHandler(context),
+    "user:updated": createUserUpdatedHandler(context),
     disconnect: resetTypingUsers,
   } satisfies Record<string, (...args: never[]) => void>;
 

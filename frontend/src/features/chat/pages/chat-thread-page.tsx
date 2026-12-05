@@ -19,9 +19,13 @@ export function ChatThreadPage() {
   const sentReadMessageIds = useRef(new Set<string>());
   const conversation = conversationQuery.data;
   const newestMessage = messagesQuery.messages.at(-1);
+  const canSendReadReceipt =
+    conversation?.membershipStatus !== "left" &&
+    conversation?.membershipStatus !== "removed";
 
   useEffect(() => {
     if (
+      !canSendReadReceipt ||
       !conversation?.id ||
       !me?.id ||
       !newestMessage ||
@@ -55,7 +59,13 @@ export function ChatThreadPage() {
       document.removeEventListener("visibilitychange", sendReadReceipt);
       window.removeEventListener("focus", sendReadReceipt);
     };
-  }, [conversation?.id, me?.id, newestMessage?.direction, newestMessage?.id]);
+  }, [
+    canSendReadReceipt,
+    conversation?.id,
+    me?.id,
+    newestMessage?.direction,
+    newestMessage?.id,
+  ]);
 
   if (!conversationId) {
     return <ChatEmptyState />;

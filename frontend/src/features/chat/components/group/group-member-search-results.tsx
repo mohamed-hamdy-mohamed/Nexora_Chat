@@ -98,7 +98,8 @@ export function GroupMemberSearchResults({
             >
               <Avatar
                 aria-hidden="true"
-                alt=""
+                alt={user.username}
+                avatarUrl={user.avatarUrl}
                 fallback={initials(user.username) || "?"}
                 size="md"
               />

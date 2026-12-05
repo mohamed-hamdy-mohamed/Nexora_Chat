@@ -10,6 +10,7 @@ export { useSendMessage } from "./use-send-message";
 export {
   useAddGroupMembers,
   useDeleteGroup,
+  useDeleteMyMembership,
   useLeaveGroup,
   useRemoveGroupMember,
   useSetGroupMemberRole,

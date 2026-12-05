@@ -38,6 +38,12 @@ export function ChatThread({
   sendMessageError,
 }: ChatThreadProps) {
   const title = conversationTitle(conversation);
+  const formerMemberStatus =
+    conversation.type === "group" &&
+    (conversation.membershipStatus === "left" ||
+      conversation.membershipStatus === "removed")
+      ? conversation.membershipStatus
+      : null;
 
   return (
     <section
@@ -61,16 +67,35 @@ export function ChatThread({
         isLoadingMore={isLoadingMoreMessages}
         onLoadMore={onLoadMoreMessages}
       />
-      <MessageComposer
-        key={conversation.id}
-        conversationId={conversation.id}
-        conversationName={title}
-        onSend={onSendMessage}
-        onSendAudio={onSendAudio}
-        onSendImage={onSendImage}
-        isSending={isSendingMessage}
-        errorMessage={sendMessageError}
-      />
+      {formerMemberStatus ? (
+        <FormerMemberNotice status={formerMemberStatus} />
+      ) : (
+        <MessageComposer
+          key={conversation.id}
+          conversationId={conversation.id}
+          conversationName={title}
+          onSend={onSendMessage}
+          onSendAudio={onSendAudio}
+          onSendImage={onSendImage}
+          isSending={isSendingMessage}
+          errorMessage={sendMessageError}
+        />
+      )}
     </section>
+  );
+}
+
+function FormerMemberNotice({ status }: { status: "left" | "removed" }) {
+  return (
+    <div className="chat-wallpaper shrink-0 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+      <p
+        role="status"
+        className="rounded-xl border border-border bg-composer px-4 py-3 text-center text-sm text-muted-foreground"
+      >
+        {status === "left"
+          ? "You can't send messages to this group because you left"
+          : "You can't send messages to this group because you were removed"}
+      </p>
+    </div>
   );
 }

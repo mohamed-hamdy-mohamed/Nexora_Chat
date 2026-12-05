@@ -51,6 +51,7 @@ export function ChatHeader({ conversation }: ChatHeaderProps) {
             title={title}
             memberCount={conversation.members?.length}
             typingLabel={groupTypingLabel}
+            avatarUrl={conversation.avatarUrl}
           />
         ) : anotherUser ? (
           <>
@@ -63,7 +64,8 @@ export function ChatHeader({ conversation }: ChatHeaderProps) {
               >
                 <Avatar
                   aria-hidden="true"
-                  alt=""
+                  alt={title}
+                  avatarUrl={anotherUser.avatarUrl}
                   fallback={initials(title) || "?"}
                   size="md"
                   className="border-white/40"
@@ -119,7 +121,7 @@ export function ChatHeader({ conversation }: ChatHeaderProps) {
           <>
             <Avatar
               aria-hidden="true"
-              alt=""
+              alt={title}
               fallback={initials(title) || "?"}
               size="md"
               className="border-white/10"

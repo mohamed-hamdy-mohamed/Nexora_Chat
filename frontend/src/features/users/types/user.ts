@@ -1,8 +1,9 @@
-/** Matches `GET /users/search` user objects: `id` and `username` only. */
+/** Matches `GET /users/search` user objects. */
 export type UserSearchResult = {
   id: string;
   username: string;
   createdAt: string;
+  avatarUrl: string | null;
 };
 
 /** Body returned by `GET /users/search`. */

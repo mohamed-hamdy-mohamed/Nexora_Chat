@@ -6,15 +6,19 @@ type DestructiveAction = "leave" | "delete";
 
 type GroupDangerZoneProps = {
   groupName: string;
+  canLeave: boolean;
   canDelete: boolean;
+  deleteForEveryone?: boolean;
   pendingAction: DestructiveAction | null;
-  onLeave: () => void;
+  onLeave?: () => void;
   onDelete: () => void;
 };
 
 export function GroupDangerZone({
   groupName,
+  canLeave,
   canDelete,
+  deleteForEveryone = true,
   pendingAction,
   onLeave,
   onDelete,
@@ -27,24 +31,26 @@ export function GroupDangerZone({
   function confirm() {
     const action = confirmAction;
     setConfirmAction(null);
-    if (action === "leave") onLeave();
+    if (action === "leave") onLeave?.();
     if (action === "delete") onDelete();
   }
 
   return (
     <>
       <footer className="flex flex-col gap-2 border-t border-border bg-surface px-4 py-4">
-        <Button
-          type="button"
-          variant="outline"
-          className="border-destructive text-destructive hover:bg-destructive/10"
-          disabled={isPending}
-          aria-busy={pendingAction === "leave"}
-          onClick={() => setConfirmAction("leave")}
-        >
-          {pendingAction === "leave" ? <Spinner size="sm" label="" /> : null}
-          Leave group
-        </Button>
+        {canLeave ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="border-destructive text-destructive hover:bg-destructive/10"
+            disabled={isPending}
+            aria-busy={pendingAction === "leave"}
+            onClick={() => setConfirmAction("leave")}
+          >
+            {pendingAction === "leave" ? <Spinner size="sm" label="" /> : null}
+            Leave group
+          </Button>
+        ) : null}
         {canDelete ? (
           <Button
             type="button"
@@ -78,7 +84,9 @@ export function GroupDangerZone({
             <Dialog.Description className="text-sm text-muted-foreground">
               {confirmAction === "leave"
                 ? `Leave ${groupName}? You will lose access to this group.`
-                : `Delete ${groupName} for everyone? This cannot be undone.`}
+                : deleteForEveryone
+                  ? `Delete ${groupName} for everyone? This cannot be undone.`
+                  : `Delete ${groupName}? This removes the group from your chats.`}
             </Dialog.Description>
             <div className="flex justify-end gap-2">
               <Button

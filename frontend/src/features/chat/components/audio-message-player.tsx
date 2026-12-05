@@ -83,10 +83,7 @@ export function AudioMessagePlayer({
   const playerId = useId();
   const audioRef = useRef<HTMLAudioElement>(null);
   const { waveformRef, barCount } = useWaveformBarCount(compact);
-  const waveform = useMemo(
-    () => buildWaveform(src, barCount),
-    [src, barCount],
-  );
+  const waveform = useMemo(() => buildWaveform(src, barCount), [src, barCount]);
   const [currentTime, setCurrentTime] = useState(0);
   const [mediaDuration, setMediaDuration] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -240,10 +237,7 @@ export function AudioMessagePlayer({
         </span>
       ) : (
         <div
-          className={cn(
-            "min-w-0 flex-1",
-            compact && "flex items-center gap-2",
-          )}
+          className={cn("min-w-0 flex-1", compact && "flex items-center gap-2")}
         >
           {compact ? (
             <span className="w-10 shrink-0 text-left text-sm leading-none font-medium tabular-nums text-foreground">
@@ -268,7 +262,9 @@ export function AudioMessagePlayer({
               aria-label="Seek voice message"
               aria-valuemin={0}
               aria-valuemax={Math.round(totalDuration)}
-              aria-valuenow={Math.round(Math.min(shownTime, totalDuration || 0))}
+              aria-valuenow={Math.round(
+                Math.min(shownTime, totalDuration || 0),
+              )}
               aria-valuetext={`${formatAudioDuration(shownTime)} of ${formatAudioDuration(totalDuration)}`}
               disabled={totalDuration <= 0}
               onChange={(event) => seek(event.currentTarget.value)}

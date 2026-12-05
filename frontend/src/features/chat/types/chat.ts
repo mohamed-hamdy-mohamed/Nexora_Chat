@@ -7,26 +7,37 @@ export type ConversationUser = {
   username: string;
   isOnline: boolean;
   lastReadMessageId: string | null;
+  avatarUrl: string | null;
 };
+
+export type MembershipStatus = "active" | "left" | "removed";
 
 /** Member returned by `GET /conversations/:id` for group conversations. */
 export type ConversationMember = {
   id: string;
   username: string;
   role: "admin" | "member";
+  isOwner: boolean;
   isOnline: boolean;
   /** Read cursor, same value direct chats expose on `anotherUser`. */
   lastReadMessageId: string | null;
+  avatarUrl: string | null;
 };
 
 export type ConversationListItem = {
   id: string;
   type: ConversationType;
   name: string | null;
+  avatarUrl: string | null;
   anotherUser: ConversationUser | null;
   lastMessageAt: string | null;
   lastMessagePreview: string | null;
   createdAt: string;
+  /**
+   * Signed-in user's membership. Missing means active.
+   * List and detail responses send this as `memberShipStatus`.
+   */
+  membershipStatus?: MembershipStatus;
   /** Present on group conversation details. Omitted from the conversation list. */
   members?: ConversationMember[];
 };

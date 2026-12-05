@@ -3,6 +3,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { AuthTextField } from "@/features/auth/components/auth-text-field";
 import { useMe } from "@/features/auth/hooks/use-me";
+import { initials } from "@/lib/initials";
+import { AvatarCropDialog } from "@/shared/avatar/avatar-crop-dialog";
+import { AvatarEditor } from "@/shared/avatar/avatar-editor";
+import { useAvatarUpload } from "@/shared/avatar/use-avatar-upload";
 import { Button } from "@/shared/components";
 import { profileSchema, type ProfileFormValues } from "./schemas";
 
@@ -10,7 +14,9 @@ const unavailableMessage = "Username changes aren't available yet.";
 
 export function ProfileForm() {
   const { data } = useMe();
+  const upload = useAvatarUpload({ kind: "user" });
   const [attempted, setAttempted] = useState(false);
+  const name = data?.username ?? "Account";
   const {
     control,
     handleSubmit,
@@ -41,6 +47,28 @@ export function ProfileForm() {
           {unavailableMessage}
         </p>
       </div>
+      <AvatarEditor
+        name={name}
+        avatarUrl={data?.avatarUrl}
+        size="xl"
+        className="size-20 border-transparent bg-primary text-2xl text-primary-foreground"
+        fallback={initials(name) || "?"}
+        canEdit={Boolean(data)}
+        isSaving={upload.isSaving}
+        progress={upload.progress}
+        onChooseFile={upload.chooseFile}
+        onRemove={() => {
+          void upload.remove();
+        }}
+      />
+      <AvatarCropDialog
+        file={upload.cropFile}
+        name={name}
+        isSaving={upload.isSaving}
+        progress={upload.progress}
+        onCancel={upload.cancelCrop}
+        onConfirm={upload.upload}
+      />
       <div className="flex flex-col gap-1">
         <p className="text-sm font-medium text-foreground">Email</p>
         <p className="truncate text-sm text-muted-foreground">

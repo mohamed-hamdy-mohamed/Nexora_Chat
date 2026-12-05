@@ -73,11 +73,16 @@ export function ConversationListItem({
       >
         <span className="relative inline-flex shrink-0">
           {isGroup ? (
-            <GroupAvatar size="lg" />
+            <GroupAvatar
+              size="lg"
+              avatarUrl={conversation.avatarUrl}
+              alt={title}
+            />
           ) : (
             <Avatar
               aria-hidden="true"
-              alt=""
+              alt={title}
+              avatarUrl={conversation.anotherUser?.avatarUrl}
               fallback={initials(title) || "?"}
               size="lg"
             />

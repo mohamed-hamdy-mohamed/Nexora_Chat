@@ -30,14 +30,75 @@ function updateConversationCaches(
   );
 }
 
-/** Builds an updater that patches the matching other user; returns the original conversation otherwise. */
+function withUserPatch<T extends AnotherUser>(
+  target: T,
+  patch: Partial<AnotherUser>,
+): T {
+  for (const key of Object.keys(patch) as (keyof AnotherUser)[]) {
+    if (target[key] !== patch[key]) {
+      return { ...target, ...patch };
+    }
+  }
+  return target;
+}
+
+/** Builds an updater that patches anotherUser and the matching members[] entry. */
 const patchAnotherUser =
   (userId: string, patch: Partial<AnotherUser>): Updater =>
   (conversation) => {
-    const { anotherUser } = conversation;
-    if (anotherUser?.id !== userId) return conversation;
-    return { ...conversation, anotherUser: { ...anotherUser, ...patch } };
+    const { anotherUser, members } = conversation;
+    const nextAnotherUser =
+      anotherUser?.id === userId
+        ? withUserPatch(anotherUser, patch)
+        : anotherUser;
+    let membersChanged = false;
+    const nextMembers = members?.map((member) => {
+      if (member.id !== userId) return member;
+      const next = withUserPatch(member, patch);
+      if (next !== member) membersChanged = true;
+      return next;
+    });
+
+    if (nextAnotherUser === anotherUser && !membersChanged) return conversation;
+
+    return {
+      ...conversation,
+      anotherUser: nextAnotherUser,
+      ...(membersChanged ? { members: nextMembers } : {}),
+    };
   };
+
+/** Updates one user's avatar on direct peers and cached group members. */
+export function setAnotherUserAvatar(
+  queryClient: QueryClient,
+  currentUserId: string,
+  userId: string,
+  avatarUrl: string | null,
+) {
+  updateConversationCaches(
+    queryClient,
+    currentUserId,
+    patchAnotherUser(userId, { avatarUrl }),
+  );
+}
+
+/** Updates a group conversation photo in the sidebar list and open details. */
+export function setConversationAvatar(
+  queryClient: QueryClient,
+  currentUserId: string,
+  conversationId: string,
+  avatarUrl: string | null,
+) {
+  updateConversationCaches(queryClient, currentUserId, (conversation) => {
+    if (
+      conversation.id !== conversationId ||
+      conversation.avatarUrl === avatarUrl
+    ) {
+      return conversation;
+    }
+    return { ...conversation, avatarUrl };
+  });
+}
 
 /** Marks the conversation list stale for refetching; returns nothing. */
 export function invalidateConversations(

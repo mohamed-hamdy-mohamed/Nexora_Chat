@@ -11,13 +11,21 @@ const iconSize: Record<AvatarSize, string> = {
 type GroupAvatarProps = {
   size?: AvatarSize;
   className?: string;
+  avatarUrl?: string | null;
+  alt?: string;
 };
 
-export function GroupAvatar({ size = "md", className }: GroupAvatarProps) {
+export function GroupAvatar({
+  size = "md",
+  className,
+  avatarUrl,
+  alt = "",
+}: GroupAvatarProps) {
   return (
     <Avatar
       aria-hidden="true"
-      alt=""
+      alt={alt}
+      avatarUrl={avatarUrl}
       fallback={<Users aria-hidden="true" className={iconSize[size]} />}
       size={size}
       className={className}

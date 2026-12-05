@@ -7,6 +7,7 @@ export type AuthUser = {
   username: string;
   email: string;
   role: UserRole;
+  avatarUrl: string | null;
 };
 
 /** Body returned by `POST /auth/login` and `GET /auth/me`. */

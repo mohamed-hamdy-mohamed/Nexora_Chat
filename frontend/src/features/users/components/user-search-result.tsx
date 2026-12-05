@@ -42,7 +42,13 @@ export function UserSearchResultItem({
             aria-busy={isSelecting}
             onClick={() => onSelectUser(user)}
           >
-            <Avatar aria-hidden="true" alt="" fallback={letters} size="lg" />
+            <Avatar
+              aria-hidden="true"
+              alt={user.username}
+              avatarUrl={user.avatarUrl}
+              fallback={letters}
+              size="lg"
+            />
             <UserSearchResultText user={user} />
           </button>
         ) : (
@@ -53,7 +59,13 @@ export function UserSearchResultItem({
               aria-label={`View profile photo for ${user.username}`}
               onClick={() => setProfileOpen(true)}
             >
-              <Avatar aria-hidden="true" alt="" fallback={letters} size="lg" />
+              <Avatar
+                aria-hidden="true"
+                alt={user.username}
+                avatarUrl={user.avatarUrl}
+                fallback={letters}
+                size="lg"
+              />
             </button>
             <UserSearchResultText user={user} />
           </>

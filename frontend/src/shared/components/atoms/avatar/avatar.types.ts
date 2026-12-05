@@ -7,6 +7,8 @@ export type AvatarProps = Omit<AvatarRootProps, "className" | "children"> & {
   className?: string;
   size?: AvatarSize;
   src?: string;
+  /** Stored Cloudinary URL. The avatar delivers it through `cloudinaryUrl`. */
+  avatarUrl?: string | null;
   alt?: string;
   fallback?: ReactNode;
 };
