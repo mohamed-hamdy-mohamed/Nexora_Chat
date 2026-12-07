@@ -29,8 +29,7 @@ export function GroupMemberRow({
 }: GroupMemberRowProps) {
   const [confirmRemove, setConfirmRemove] = useState(false);
   const isYou = member.id === actions.currentUserId;
-  const canManage =
-    Boolean(actions.onAction) && (member.isOwner ? isYou : !isYou);
+  const canManage = Boolean(actions.onAction) && !member.isOwner && !isYou;
   const canDemote = actions.adminCount > 1;
   const canChangeRole = canManage && (member.role === "member" || canDemote);
   const canRemove = canManage && !member.isOwner;
@@ -66,7 +65,7 @@ export function GroupMemberRow({
         </span>
         {isYou ? <Badge variant="muted">You</Badge> : null}
         {member.isOwner ? <Badge variant="outline">Owner</Badge> : null}
-        {member.role === "admin" ? (
+        {member.role === "admin" && !member.isOwner ? (
           <Badge variant="primary">Admin</Badge>
         ) : null}
         {canChangeRole || canRemove ? (
