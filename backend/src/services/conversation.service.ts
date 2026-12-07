@@ -16,6 +16,7 @@ import { getMemberShip, getMemberShipAnyStatus } from "../utils/memberShip.js";
 import { isOnline } from "./presence.service.js";
 import Message from "../models/message.model.js";
 import { MembershipStatus } from "../types/membership.js";
+import { announce } from "../utils/announce.js";
 
 // Members of a group, oldest first (the creator comes first).
 const getGroupMembers = async (
@@ -416,6 +417,13 @@ export const createGroup = async (
       );
       conversation = created;
     });
+
+    await announce(
+      conversation!._id.toString(),
+      currentUserId,
+      (actor) => `${actor} created the "${name}" group`,
+    );
+
     return toListItem(conversation!, null);
   } finally {
     await session.endSession();
