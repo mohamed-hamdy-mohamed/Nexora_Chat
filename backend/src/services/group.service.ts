@@ -234,6 +234,10 @@ export const setMemberRole = async (
 
   assertNotOwner(conversation, currentUserId, targetUserId);
 
+  if (currentUserId === targetUserId) {
+    throw new HttpError(400, "You cannot change your own role.");
+  }
+
   const target = await MemberShip.findOne({
     conversationId,
     userId: targetUserId,
@@ -248,6 +252,7 @@ export const setMemberRole = async (
   const existingAdmin = await MemberShip.countDocuments({
     conversationId,
     role: "admin",
+    $or: [{ status: "active" }, { status: { $exists: false } }],
   });
   // a group always keeps at least one admin
   if (role === "member" && existingAdmin <= 1) {
