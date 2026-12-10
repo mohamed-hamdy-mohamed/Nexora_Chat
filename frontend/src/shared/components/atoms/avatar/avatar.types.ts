@@ -11,4 +11,5 @@ export type AvatarProps = Omit<AvatarRootProps, "className" | "children"> & {
   avatarUrl?: string | null;
   alt?: string;
   fallback?: ReactNode;
+  imageSize?: number;
 };

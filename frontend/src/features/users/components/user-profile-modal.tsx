@@ -53,6 +53,7 @@ export function UserProfileModal({
             avatarUrl={user.avatarUrl}
             fallback={letters}
             size="xl"
+            imageSize={768}
             className="size-56 border-white/20 bg-secondary text-5xl text-secondary-foreground shadow-2xl sm:size-64"
           />
           <Dialog.Description className="sr-only">

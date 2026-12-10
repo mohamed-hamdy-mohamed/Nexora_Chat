@@ -39,12 +39,13 @@ export function Avatar({
   alt = "",
   fallback,
   ref,
+  imageSize,
   ...props
 }: AvatarProps) {
   const accessibleName = alt.trim();
   const letters = initials(accessibleName);
   const visual = fallback ?? (letters || <User aria-hidden="true" />);
-  const pixels = avatarPixels[size] * 2;
+  const pixels = imageSize ?? avatarPixels[size] * 2;
   const delivered = avatarUrl?.trim()
     ? cloudinaryUrl(
         avatarUrl.trim(),
