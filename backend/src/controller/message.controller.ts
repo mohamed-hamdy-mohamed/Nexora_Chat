@@ -1,16 +1,19 @@
 import { Request, Response, NextFunction } from "express";
 import {
+  deleteMessage,
+  editMessage,
   listMessages,
   markRead,
   sendMessage,
 } from "../services/message.service.js";
-import { emitToConversation } from "../socket/emit.js";
+import { emitToConversation, emitToUser } from "../socket/emit.js";
 
 import { SendMessagePayload } from "../types/message.js";
 import {
   createAudioUploadSignature,
   createImageUploadSignature,
 } from "../services/upload.service.js";
+import { clearConversation } from "../services/conversation.service.js";
 
 // POST /api/conversations/:id/messages
 export const postMessage = async (
@@ -110,6 +113,86 @@ export const createImageSignature = async (
     const signature = await createImageUploadSignature(conversationId, userId);
 
     res.status(200).json(signature);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Edit Message
+export const patchMessage = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const conversationId = req.params.id as string;
+    const userId = req.user!.id as string;
+    const messageId = req.params.messageId as string;
+    const text = req.body.text;
+
+    const message = await editMessage(conversationId, userId, messageId, text);
+    if (message)
+      void emitToConversation(conversationId, "message:updated", message);
+    res.status(200).json({ message });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Delete Message
+export const removeMessage = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const conversationId = req.params.id as string;
+    const userId = req.user!.id as string;
+    const messageId = req.params.messageId as string;
+    const scope = req.query.scope as "me" | "everyone";
+
+    const message = await deleteMessage(
+      conversationId,
+      userId,
+      messageId,
+      scope,
+    );
+
+    if (scope === "everyone" && message) {
+      void emitToConversation(conversationId, "message:deleted", {
+        conversationId,
+        messageId,
+        scope,
+        message,
+      });
+    } else if (scope === "me") {
+      emitToUser(userId, "message:deleted", {
+        conversationId,
+        messageId,
+        scope,
+        message: null,
+      });
+    }
+
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+};
+
+// POST /api/conversations/:id/clear
+export const clearMyConversation = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const conversationId = req.params.id as string;
+    const userId = req.user!.id;
+
+    await clearConversation(conversationId, userId, Boolean(req.body.hide));
+    emitToUser(userId, "conversation:changed", { conversationId }); // refreshes his other tabs
+    res.status(204).end();
   } catch (error) {
     next(error);
   }

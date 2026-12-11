@@ -26,6 +26,9 @@ export type IMessage = {
   text?: string;
   audio?: MessageAudio;
   image?: MessageImage;
+  editedAt?: Date;
+  deletedAt?: Date;
+  hiddenFor?: Types.ObjectId[];
   createdAt: Date;
 };
 
@@ -37,6 +40,9 @@ export type MessageItem = {
   text: string;
   audio: { url: string; durationSec: number } | null;
   image: { url: string; width: number; height: number } | null;
+  editedAt?: string;
+  deleted?: boolean;
+  hiddenFor?: Types.ObjectId[];
   createdAt: string;
 };
 
@@ -52,3 +58,11 @@ export type SendMessagePayload =
   | { type: "image"; image: MessageImage };
 
 export type MessageLike = IMessage & { _id: Types.ObjectId };
+
+export type PreviewMessage = {
+  _id: Types.ObjectId;
+  type: MessageType;
+  text?: string;
+  deletedAt?: Date;
+  hiddenFor?: Types.ObjectId[];
+};

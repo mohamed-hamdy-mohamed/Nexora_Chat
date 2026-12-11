@@ -1,4 +1,4 @@
-import mongoose, { Types } from "mongoose";
+import mongoose from "mongoose";
 import { IMemberShip, MembershipStatus } from "../types/membership.js";
 import { MembershipRole } from "../types/membership.js";
 
@@ -29,7 +29,13 @@ const memberShipSchema = new Schema<IMemberShip>(
 
     lastReadMessageId: { type: Schema.Types.ObjectId, ref: "Message" },
     lastVisibleMessageId: { type: Schema.Types.ObjectId, ref: "Message" },
+    hidden: { type: Boolean, deflate: false },
+    clearedBeforeMessageId: {
+      type: Schema.Types.ObjectId,
+      ref: "Message",
+    },
   },
+
   { timestamps: true },
 );
 

@@ -109,3 +109,21 @@ export const saveAvatarValidation = [
     .isURL({ protocols: ["https"], require_protocol: true }),
   body("publicId").isString().bail().notEmpty(),
 ];
+
+export const editMessageValidation = [
+  conversationIdRule(),
+  param("messageId").isMongoId(),
+  body("text").isString().bail().trim().isLength({ min: 1, max: 2000 }),
+];
+
+export const deleteMessageValidation = [
+  param("id").isMongoId(),
+  param("messageId").isMongoId(),
+  query("scope")
+    .isIn(["me", "everyone"])
+    .withMessage("Scope must be me or everyone."),
+];
+export const clearConversationValidation = [
+  param("id").isMongoId(),
+  body("hide").optional().isBoolean().toBoolean(),
+];

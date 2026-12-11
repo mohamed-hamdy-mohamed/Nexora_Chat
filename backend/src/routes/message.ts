@@ -2,6 +2,8 @@ import express from "express";
 
 import authValidate from "../middleware/validate.js";
 import {
+  deleteMessageValidation,
+  editMessageValidation,
   listMessagesValidation,
   sendAudioValidation,
   sendImageValidation,
@@ -11,7 +13,9 @@ import {
   createAudioSignature,
   createImageSignature,
   getMessages,
+  patchMessage,
   postMessage,
+  removeMessage,
 } from "../controller/message.controller.js";
 
 const router = express.Router({ mergeParams: true });
@@ -34,6 +38,14 @@ router.post(
   sendImageValidation,
   authValidate,
   createImageSignature,
+);
+
+router.patch("/:messageId", editMessageValidation, authValidate, patchMessage);
+router.delete(
+  "/:messageId",
+  deleteMessageValidation,
+  authValidate,
+  removeMessage,
 );
 
 export default router;

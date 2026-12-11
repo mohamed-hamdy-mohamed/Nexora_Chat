@@ -45,6 +45,10 @@ const messageSchema = new Schema<IMessage>(
         { _id: false },
       ),
     },
+    editedAt: { type: Date },
+    deletedAt: { type: Date },
+    // default undefined: do not store an empty array on every message
+    hiddenFor: { type: [Schema.Types.ObjectId], default: undefined },
   },
   { timestamps: true },
 );

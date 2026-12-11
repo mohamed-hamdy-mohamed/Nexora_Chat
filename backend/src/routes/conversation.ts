@@ -9,12 +9,14 @@ import {
   directConversationValidation,
 } from "../validator/conversation.js";
 import {
+  clearMyConversation,
   deleteMyGroupMembership,
   getAllConversations,
   getConversation,
   startDirectConversation,
 } from "../controller/conversation.controller.js";
 import {
+  clearConversationValidation,
   markReadValidation,
   saveAvatarValidation,
 } from "../validator/message.js";
@@ -146,6 +148,14 @@ router.delete(
   groupIdValidation,
   authValidate,
   removeGroupAvatar,
+);
+
+// Clear My Conversation Chat
+router.post(
+  "/:id/clear",
+  clearConversationValidation,
+  authValidate,
+  clearMyConversation,
 );
 
 export default router;

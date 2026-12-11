@@ -48,5 +48,6 @@ export type ConversationListItem = {
   createdAt: string;
   lastMessagePreview: string | null;
   memberShipStatus: MembershipStatus;
+  unreadCount: number;
   members?: ConversationMember[];
 };

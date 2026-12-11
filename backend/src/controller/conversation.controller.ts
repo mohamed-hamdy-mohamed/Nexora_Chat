@@ -80,3 +80,9 @@ export const deleteMyGroupMembership = async (
     next(error);
   }
 };
+
+export const clearMyConversation = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {};

@@ -89,3 +89,26 @@ export const createAvatarUploadSignature = async (publicId: string) => {
     allowed_formats: "jpg,png,webp",
   });
 };
+
+// Best effort: a failure only leaves an orphan file in Cloudinary.
+export const destroyAsset = async (
+  publicId: string,
+  resourceType: "image" | "video",
+) => {
+  try {
+    const timestamp = Math.floor(Date.now() / 1000);
+    const body = new URLSearchParams({
+      public_id: publicId,
+      timestamp: String(timestamp),
+      api_key: env.CLOUDINARY_API_KEY,
+      signature: sign({ public_id: publicId, timestamp }),
+    });
+
+    await fetch(
+      `https://api.cloudinary.com/v1_1/${env.CLOUDINARY_CLOUD_NAME}/${resourceType}/destroy`,
+      { method: "POST", body },
+    );
+  } catch (error: any) {
+    console.error("Could not delete asset:", error.message);
+  }
+};

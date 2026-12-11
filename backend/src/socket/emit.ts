@@ -71,3 +71,11 @@ export const emitUserUpdated = async (
     console.error("Could not emit user:updated:", error.message);
   }
 };
+
+export const emitToUser = (userId: string, event: string, payload: unknown) => {
+  try {
+    getIO().to(userRoom(userId)).emit(event, payload);
+  } catch (error: any) {
+    console.error(`Could not emit ${event}:`, error.message);
+  }
+};

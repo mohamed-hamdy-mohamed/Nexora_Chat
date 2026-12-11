@@ -11,4 +11,6 @@ export type IMemberShip = {
   leftAt: Date;
   lastReadMessageId: Types.ObjectId;
   lastVisibleMessageId: Types.ObjectId;
+  hidden?: boolean;
+  clearedBeforeMessageId: Types.ObjectId;
 };
