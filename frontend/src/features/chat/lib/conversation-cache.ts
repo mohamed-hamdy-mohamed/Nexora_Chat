@@ -143,6 +143,46 @@ export function bumpConversation(
   return true;
 }
 
+function patchConversationUnread(
+  queryClient: QueryClient,
+  conversationId: string,
+  nextCount: (current: number) => number,
+) {
+  queryClient.setQueriesData<ConversationListItem[]>(
+    {
+      queryKey: ["conversations"],
+      predicate: (query) => query.queryKey[2] === "list",
+    },
+    (list) => {
+      if (!list) return list;
+
+      let changed = false;
+      const next = list.map((conversation) => {
+        if (conversation.id !== conversationId) return conversation;
+        const unreadCount = nextCount(conversation.unreadCount ?? 0);
+        if (unreadCount === (conversation.unreadCount ?? 0)) return conversation;
+        changed = true;
+        return { ...conversation, unreadCount };
+      });
+
+      return changed ? next : list;
+    },
+  );
+}
+
+/** Adds one to a conversation's unread count in the sidebar list; returns nothing. */
+export function incrementUnread(
+  queryClient: QueryClient,
+  conversationId: string,
+) {
+  patchConversationUnread(queryClient, conversationId, (count) => count + 1);
+}
+
+/** Sets a conversation's unread count to zero in the sidebar list; returns nothing. */
+export function clearUnread(queryClient: QueryClient, conversationId: string) {
+  patchConversationUnread(queryClient, conversationId, () => 0);
+}
+
 /** Updates a user's presence on direct peers and cached group members; returns nothing. */
 export function setAnotherUserPresence(
   queryClient: QueryClient,

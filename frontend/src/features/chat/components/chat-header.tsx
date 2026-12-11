@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, MoreHorizontal } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router";
 import { UserInfoView } from "@/features/users";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -10,6 +10,10 @@ import { conversationTitle } from "../lib/conversations";
 import { chatPaths } from "../paths";
 import type { ConversationListItem } from "../types";
 import { useGroupTypingLabel, useIsTyping } from "../hooks";
+import {
+  ConversationMenuButton,
+  isFormerGroupMember,
+} from "./conversation-actions";
 import { GroupChatIdentity } from "./group";
 
 type ChatHeaderProps = {
@@ -26,6 +30,7 @@ export function ChatHeader({ conversation }: ChatHeaderProps) {
     conversation.id,
     conversation.type === "group" ? conversation.members : undefined,
   );
+  const formerMember = isFormerGroupMember(conversation);
 
   return (
     <header
@@ -52,6 +57,7 @@ export function ChatHeader({ conversation }: ChatHeaderProps) {
             memberCount={conversation.members?.length}
             typingLabel={groupTypingLabel}
             avatarUrl={conversation.avatarUrl}
+            allowChatActions={!formerMember}
           />
         ) : anotherUser ? (
           <>
@@ -106,16 +112,10 @@ export function ChatHeader({ conversation }: ChatHeaderProps) {
               open={infoOpen}
               onOpenChange={setInfoOpen}
             />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-9 shrink-0 rounded-full text-header-foreground hover:bg-white/15"
-              aria-label={`More options for ${title}`}
-              onClick={() => setInfoOpen(true)}
-            >
-              <MoreHorizontal aria-hidden="true" />
-            </Button>
+            <ConversationMenuButton
+              conversationId={conversation.id}
+              title={title}
+            />
           </>
         ) : (
           <>
@@ -129,6 +129,10 @@ export function ChatHeader({ conversation }: ChatHeaderProps) {
             <h1 className="min-w-0 flex-1 truncate font-heading text-sm font-semibold text-header-foreground">
               {title}
             </h1>
+            <ConversationMenuButton
+              conversationId={conversation.id}
+              title={title}
+            />
           </>
         )}
       </div>

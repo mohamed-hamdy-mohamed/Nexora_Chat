@@ -3,6 +3,7 @@ import { MoreHorizontal } from "lucide-react";
 import { Button } from "@/shared/components";
 import { memberCountLabel } from "../../lib/conversations";
 
+import { ConversationMenuButton } from "../conversation-actions";
 import { GroupAvatar } from "./group-avatar";
 import { GroupInfoView } from "../group-info";
 
@@ -12,6 +13,7 @@ type GroupChatIdentityProps = {
   memberCount?: number;
   typingLabel: string | null;
   avatarUrl?: string | null;
+  allowChatActions?: boolean;
 };
 
 export function GroupChatIdentity({
@@ -20,6 +22,7 @@ export function GroupChatIdentity({
   memberCount,
   typingLabel,
   avatarUrl,
+  allowChatActions = true,
 }: GroupChatIdentityProps) {
   const [infoOpen, setInfoOpen] = useState(false);
 
@@ -67,16 +70,20 @@ export function GroupChatIdentity({
         open={infoOpen}
         onOpenChange={setInfoOpen}
       />
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="size-9 shrink-0 rounded-full text-header-foreground hover:bg-white/15"
-        aria-label={`More options for ${title}`}
-        onClick={() => setInfoOpen(true)}
-      >
-        <MoreHorizontal aria-hidden="true" />
-      </Button>
+      {allowChatActions ? (
+        <ConversationMenuButton conversationId={conversationId} title={title} />
+      ) : (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-9 shrink-0 rounded-full text-header-foreground hover:bg-white/15"
+          aria-label={`More options for ${title}`}
+          onClick={() => setInfoOpen(true)}
+        >
+          <MoreHorizontal aria-hidden="true" />
+        </Button>
+      )}
     </>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { ArrowLeft } from "lucide-react";
 import { Link, Navigate, useParams } from "react-router";
@@ -7,11 +8,13 @@ import { getErrorMessage, isNotFound } from "@/lib/api-error";
 import { Button, Spinner } from "@/shared/components";
 import { ChatEmptyState, ChatThread } from "../components";
 import { markConversationRead } from "../api";
+import { clearUnread } from "../lib/conversation-cache";
 import { useConversation, useMessages, useSendMessage } from "../hooks";
 import { chatPaths } from "../paths";
 
 export function ChatThreadPage() {
   const { conversationId } = useParams();
+  const queryClient = useQueryClient();
   const { data: me } = useMe();
   const conversationQuery = useConversation(conversationId);
   const messagesQuery = useMessages(conversationId);
@@ -44,11 +47,13 @@ export function ChatThreadPage() {
       }
 
       sentReadMessageIds.current.add(newestMessage.id);
-      void markConversationRead(conversation.id, newestMessage.id).catch(
-        (error: unknown) => {
+      void markConversationRead(conversation.id, newestMessage.id)
+        .then(() => {
+          clearUnread(queryClient, conversation.id);
+        })
+        .catch((error: unknown) => {
           toast.error(getErrorMessage(error));
-        },
-      );
+        });
     };
 
     sendReadReceipt();
@@ -65,6 +70,7 @@ export function ChatThreadPage() {
     me?.id,
     newestMessage?.direction,
     newestMessage?.id,
+    queryClient,
   ]);
 
   if (!conversationId) {

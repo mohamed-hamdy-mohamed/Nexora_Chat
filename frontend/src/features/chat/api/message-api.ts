@@ -33,6 +33,30 @@ export async function sendMessage(
   return data.message;
 }
 
+export async function editMessage(
+  conversationId: string,
+  messageId: string,
+  text: string,
+) {
+  const { data } = await apiClient.patch<{ message: MessageItem | null }>(
+    `/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}`,
+    { text },
+  );
+
+  return data.message;
+}
+
+export async function deleteMessage(
+  conversationId: string,
+  messageId: string,
+  scope: "me" | "everyone",
+) {
+  await apiClient.delete(
+    `/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}`,
+    { params: { scope } },
+  );
+}
+
 type AudioUploadSignature = {
   cloudName: string;
   apiKey: string;

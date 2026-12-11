@@ -6,7 +6,7 @@ import { connectSocket, disconnectSocket } from "@/shared/socket/socket";
 import { chatPaths } from "../paths";
 import { registerRealtimeHandlers } from "./register-handlers";
 import { resetChatSession } from "./reset-session";
-import { clearUnread, resetUnread } from "./unread-store";
+import { clearUnread } from "../lib/conversation-cache";
 
 /** Keeps chat realtime handlers and the active conversation state synchronized; returns nothing. */
 export function useRealtime() {
@@ -20,12 +20,11 @@ export function useRealtime() {
   useEffect(() => {
     activeConversationIdRef.current = activeConversationId;
     if (!activeConversationId) return;
-    clearUnread(activeConversationId);
-  }, [activeConversationId]);
+    clearUnread(queryClient, activeConversationId);
+  }, [activeConversationId, queryClient]);
 
   useEffect(() => {
     if (!userId) {
-      resetUnread();
       disconnectSocket();
       return;
     }

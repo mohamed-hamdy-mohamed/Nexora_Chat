@@ -1,6 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { Socket } from "socket.io-client";
+import { messageQueryKeys } from "../constants/message-query-keys";
+import { createMessageDeletedHandler } from "./handlers/message-deleted";
 import { createMessageReadHandler } from "./handlers/message-read";
+import { createMessageUpdatedHandler } from "./handlers/message-updated";
 import { createNewMessageHandler } from "./handlers/new-message";
 import { createPresenceUpdateHandler } from "./handlers/presence-update";
 import { createReconnectHandler } from "./handlers/reconnect";
@@ -31,10 +34,15 @@ export function registerRealtimeHandlers(
       queryKey: queryKeys.conversation(context.userId, conversationId),
       exact: true,
     });
+    void context.queryClient.invalidateQueries({
+      queryKey: messageQueryKeys.conversation(context.userId, conversationId),
+    });
   };
   const handlers = {
     connect: createReconnectHandler(context),
     newMessage: createNewMessageHandler(context),
+    "message:updated": createMessageUpdatedHandler(context),
+    "message:deleted": createMessageDeletedHandler(context),
     "conversation:changed": conversationChanged,
     "message:read": createMessageReadHandler(context),
     "presence:update": createPresenceUpdateHandler(context),

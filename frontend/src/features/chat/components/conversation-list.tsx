@@ -6,10 +6,8 @@ import { ConversationListItem } from "./conversation-list-item";
 import { ConversationListStatus } from "./conversation-list-status";
 
 export function ConversationList({
-  unreadCounts = {},
   filter = "all",
 }: {
-  unreadCounts?: Record<string, number>;
   filter?: "all" | "unread";
 }) {
   const conversations = useConversations();
@@ -17,7 +15,7 @@ export function ConversationList({
   const items = conversations.data ?? [];
   const visibleItems =
     filter === "unread"
-      ? items.filter((conversation) => (unreadCounts[conversation.id] ?? 0) > 0)
+      ? items.filter((conversation) => conversation.unreadCount > 0)
       : items;
 
   if (conversations.isError) {
@@ -74,7 +72,6 @@ export function ConversationList({
         <ConversationListItem
           key={conversation.id}
           conversation={conversation}
-          unreadCount={unreadCounts[conversation.id] ?? 0}
         />
       ))}
     </ul>

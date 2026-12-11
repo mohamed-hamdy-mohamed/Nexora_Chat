@@ -135,3 +135,10 @@ export async function deleteMyMembership(conversationId: string) {
     `/conversations/${encodeURIComponent(conversationId)}/membership`,
   );
 }
+
+export async function clearConversation(conversationId: string, hide = false) {
+  await apiClient.post(
+    `/conversations/${encodeURIComponent(conversationId)}/clear`,
+    { hide },
+  );
+}

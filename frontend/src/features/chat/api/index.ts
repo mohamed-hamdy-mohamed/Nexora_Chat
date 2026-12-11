@@ -1,5 +1,6 @@
 export {
   addConversationMembers,
+  clearConversation,
   createGroupConversation,
   deleteGroupConversation,
   deleteMyMembership,
@@ -13,6 +14,8 @@ export {
   updateGroupConversationName,
 } from "./conversation-api";
 export {
+  deleteMessage,
+  editMessage,
   listMessages,
   sendAudioMessage,
   sendImageMessage,

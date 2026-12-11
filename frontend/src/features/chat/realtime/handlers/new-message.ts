@@ -4,9 +4,9 @@ import { messageQueryKeys } from "../../constants/message-query-keys";
 import {
   bumpConversation,
   invalidateConversations,
+  incrementUnread,
 } from "../../lib/conversation-cache";
 import { addMessageToCache } from "../../lib/message-cache";
-import { incrementUnread } from "../unread-store";
 import type { RealtimeContext } from "../register-handlers";
 
 export function createNewMessageHandler({
@@ -40,14 +40,12 @@ export function createNewMessageHandler({
       )
     ) {
       invalidateConversations(queryClient, userId);
-    }
-
-    if (
+    } else if (
       message.type !== "system" &&
       message.senderId !== userId &&
       message.conversationId !== activeId
     ) {
-      incrementUnread(message.conversationId);
+      incrementUnread(queryClient, message.conversationId);
     }
   };
 }

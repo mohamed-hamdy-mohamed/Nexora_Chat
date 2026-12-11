@@ -4,7 +4,6 @@ export { useCreateGroupConversation } from "./use-create-group-conversation";
 export { useStartDirectConversation } from "./use-start-direct-conversation";
 export { useMessages } from "./use-messages";
 export { useRealtime } from "../realtime/use-realtime";
-export { useUnreadCounts } from "../realtime/unread-store";
 export { useGroupTypingLabel, useIsTyping } from "../realtime/typing-store";
 export { useSendMessage } from "./use-send-message";
 export {

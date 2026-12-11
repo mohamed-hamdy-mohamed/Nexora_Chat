@@ -1,4 +1,7 @@
-import { setAnotherUserLastReadMessage } from "../../lib/conversation-cache";
+import {
+  clearUnread,
+  setAnotherUserLastReadMessage,
+} from "../../lib/conversation-cache";
 import type { RealtimeContext } from "../register-handlers";
 
 type MessageReadPayload = {
@@ -16,7 +19,10 @@ export function createMessageReadHandler({
     userId,
     lastReadMessageId,
   }: MessageReadPayload) => {
-    if (userId === currentUserId) return;
+    if (userId === currentUserId) {
+      clearUnread(queryClient, conversationId);
+      return;
+    }
 
     setAnotherUserLastReadMessage(
       queryClient,

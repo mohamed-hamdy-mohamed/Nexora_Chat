@@ -19,6 +19,8 @@ function toChatMessage(
         : message.text,
     sentAt: message.createdAt,
     senderId: message.senderId,
+    editedAt: message.editedAt ?? null,
+    deleted: message.deleted === true,
   };
 
   switch (message.type) {

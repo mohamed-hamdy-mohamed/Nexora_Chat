@@ -11,7 +11,7 @@ import {
 import { getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import { SearchInput } from "@/shared/components";
-import { useStartDirectConversation, useUnreadCounts } from "../hooks";
+import { useConversations, useStartDirectConversation } from "../hooks";
 import { chatPaths } from "../paths";
 import { ConversationList } from "./conversation-list";
 import { CreateGroupDialog } from "./group";
@@ -24,7 +24,7 @@ type ChatSidebarProps = {
 };
 
 export function ChatSidebar({ className }: ChatSidebarProps) {
-  const unreadCounts = useUnreadCounts();
+  const conversations = useConversations();
   const [query, setQuery] = useState<string>("");
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const {
@@ -34,8 +34,8 @@ export function ChatSidebar({ className }: ChatSidebarProps) {
   } = useDebouncedUserSearchQuery(query);
   const searchTerm = isDebouncedQueryValid ? debouncedQuery : "";
   const startDirect = useStartDirectConversation();
-  const unreadTotal = Object.values(unreadCounts).filter(
-    (count) => count > 0,
+  const unreadTotal = (conversations.data ?? []).filter(
+    (conversation) => conversation.unreadCount > 0,
   ).length;
 
   function openDirectConversation(user: UserSearchResult) {
@@ -146,7 +146,7 @@ export function ChatSidebar({ className }: ChatSidebarProps) {
               onSelectUser={openDirectConversation}
             />
           ) : (
-            <ConversationList unreadCounts={unreadCounts} filter={filter} />
+            <ConversationList filter={filter} />
           )}
           <div className="md:hidden">
             <SidebarAccount />

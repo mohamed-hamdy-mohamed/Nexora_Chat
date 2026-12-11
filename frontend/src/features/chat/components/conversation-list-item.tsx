@@ -10,20 +10,20 @@ import { formatConversationTimestamp } from "../lib/message-time";
 import { chatPaths } from "../paths";
 import type { ConversationListItem as Conversation } from "../types";
 import { useGroupTypingLabel, useIsTyping } from "../hooks";
+import { ConversationContextMenu } from "./conversation-actions";
 import { GroupAvatar } from "./group";
 
 type ConversationListItemProps = {
   conversation: Conversation;
-  unreadCount?: number;
 };
 
 export function ConversationListItem({
   conversation,
-  unreadCount = 0,
 }: ConversationListItemProps) {
   const queryClient = useQueryClient();
   const { data: me } = useMe();
   const title = conversationTitle(conversation);
+  const unreadCount = conversation.unreadCount;
   const isGroup = conversation.type === "group";
   const peerIsTyping = useIsTyping(
     conversation.id,
@@ -40,6 +40,7 @@ export function ConversationListItem({
 
   return (
     <li>
+      <ConversationContextMenu conversation={conversation} title={title}>
       <NavLink
         to={chatPaths.conversation(conversation.id)}
         onClick={() => {
@@ -143,6 +144,7 @@ export function ConversationListItem({
           </span>
         </span>
       </NavLink>
+      </ConversationContextMenu>
     </li>
   );
 }

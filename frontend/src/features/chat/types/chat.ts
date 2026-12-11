@@ -38,6 +38,7 @@ export type ConversationListItem = {
    * List and detail responses send this as `memberShipStatus`.
    */
   membershipStatus?: MembershipStatus;
+  unreadCount: number;
   /** Present on group conversation details. Omitted from the conversation list. */
   members?: ConversationMember[];
 };
@@ -49,6 +50,8 @@ type ChatMessageFields = {
   direction: MessageDirection;
   sentAt: string;
   senderId: string;
+  editedAt: string | null;
+  deleted: boolean;
 };
 
 type AudioMessage = { url: string; durationSec: number };
@@ -74,6 +77,8 @@ type MessageItemFields = {
   senderId: string;
   conversationId: string;
   createdAt: string;
+  editedAt: string | null;
+  deleted: boolean;
 };
 
 export type MessageItem =
