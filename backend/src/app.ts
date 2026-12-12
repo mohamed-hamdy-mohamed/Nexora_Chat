@@ -4,6 +4,7 @@ import cors from "cors";
 import authRoutes from "./routes/auth.js";
 import userRoutes from "./routes/user.js";
 import conversationRoutes from "./routes/conversation.js";
+import callRoutes from "./routes/call.js";
 
 import cookieParser from "cookie-parser";
 import { errorHandler, notFound } from "./middleware/errorhandler.js";
@@ -32,6 +33,7 @@ app.use("/api", (_req, res, next) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/conversations", conversationRoutes);
+app.use("/api/calls", callRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

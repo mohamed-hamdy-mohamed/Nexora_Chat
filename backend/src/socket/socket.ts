@@ -9,6 +9,7 @@ import {
   userDisconnected,
 } from "../services/presence.service.js";
 import { registerTypingHandlers } from "./typing.js";
+import { registerCallHandlers } from "./call.js";
 
 const broadcastPresence = async (
   io: Server,
@@ -46,6 +47,7 @@ export const initSocket = (httpServer: HttpServer) => {
       void broadcastPresence(socketServer, userId, true);
     }
     registerTypingHandlers(socket);
+    registerCallHandlers(socket);
     console.log("Socket connected:", socket.id, "user:", userId);
 
     // DisConnected Socket
