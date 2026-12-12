@@ -16,9 +16,14 @@ type CallHeaderButtonsProps = {
   readOnly: boolean;
 };
 
-function disabledReason(online: boolean, readOnly: boolean, inCall: boolean) {
+function disabledReason(
+  online: boolean,
+  readOnly: boolean,
+  inCall: boolean,
+  peer: CallPeer,
+) {
   if (readOnly) return "This chat is read-only";
-  if (!online) return "User is offline";
+  if (!online) return `${peer.username} is offline`;
   if (inCall) return "You're already in a call";
   return null;
 }
@@ -85,7 +90,7 @@ export function CallHeaderButtons({
   readOnly,
 }: CallHeaderButtonsProps) {
   const inCall = useCallStore((state) => state.phase !== "idle");
-  const reason = disabledReason(online, readOnly, inCall);
+  const reason = disabledReason(online, readOnly, inCall, peer);
 
   return (
     <Tooltip.Provider delay={300}>
