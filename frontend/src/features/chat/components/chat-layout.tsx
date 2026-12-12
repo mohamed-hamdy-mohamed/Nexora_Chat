@@ -3,6 +3,7 @@ import { paths } from "@/app/constants";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import { chatPaths } from "../paths";
+import { CallLayer } from "@/features/calls/components/call-layer";
 import { ChatSidebar } from "./chat-sidebar";
 
 export function ChatLayout() {
@@ -26,6 +27,7 @@ export function ChatLayout() {
       >
         <Outlet />
       </div>
+      <CallLayer />
     </div>
   );
 }

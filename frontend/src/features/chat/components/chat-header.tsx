@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router";
+import { CallHeaderButtons } from "@/features/calls/components/call-header-buttons";
 import { UserInfoView } from "@/features/users";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { Avatar, Button } from "@/shared/components";
@@ -111,6 +112,19 @@ export function ChatHeader({ conversation }: ChatHeaderProps) {
               user={anotherUser}
               open={infoOpen}
               onOpenChange={setInfoOpen}
+            />
+            <CallHeaderButtons
+              conversationId={conversation.id}
+              peer={{
+                id: anotherUser.id,
+                username: anotherUser.username,
+                avatarUrl: anotherUser.avatarUrl,
+              }}
+              online={anotherUser.isOnline}
+              readOnly={
+                conversation.membershipStatus === "left" ||
+                conversation.membershipStatus === "removed"
+              }
             />
             <ConversationMenuButton
               conversationId={conversation.id}

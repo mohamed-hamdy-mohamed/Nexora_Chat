@@ -1,5 +1,16 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { Socket } from "socket.io-client";
+import {
+  bindCallSocket,
+  handleCallAccepted,
+  handleCallDismiss,
+  handleCallEnded,
+  handleCallIncoming,
+  handleCallSignal,
+  handleCallSocketDisconnect,
+  releaseCallLocally,
+  unbindCallSocket,
+} from "@/features/calls/call-controller";
 import { messageQueryKeys } from "../constants/message-query-keys";
 import { createMessageDeletedHandler } from "./handlers/message-deleted";
 import { createMessageReadHandler } from "./handlers/message-read";
@@ -22,6 +33,7 @@ export function registerRealtimeHandlers(
   socket: Socket,
   context: RealtimeContext,
 ) {
+  bindCallSocket(socket);
   const conversationChanged = ({
     conversationId,
   }: {
@@ -48,7 +60,15 @@ export function registerRealtimeHandlers(
     "presence:update": createPresenceUpdateHandler(context),
     "typing:update": createTypingUpdateHandler(context),
     "user:updated": createUserUpdatedHandler(context),
-    disconnect: resetTypingUsers,
+    "call:incoming": handleCallIncoming,
+    "call:accepted": handleCallAccepted,
+    "call:signal": handleCallSignal,
+    "call:ended": handleCallEnded,
+    "call:dismiss": handleCallDismiss,
+    disconnect: () => {
+      resetTypingUsers();
+      handleCallSocketDisconnect();
+    },
   } satisfies Record<string, (...args: never[]) => void>;
 
   const events = Object.keys(handlers) as (keyof typeof handlers)[];
@@ -60,5 +80,7 @@ export function registerRealtimeHandlers(
     for (const event of events) {
       socket.off(event, handlers[event]);
     }
+    unbindCallSocket(socket);
+    releaseCallLocally();
   };
 }
