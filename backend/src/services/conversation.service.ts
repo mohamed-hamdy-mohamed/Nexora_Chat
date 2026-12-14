@@ -568,6 +568,9 @@ export const clearConversation = async (
 };
 
 // A new message brings a hidden conversation back to everyone who hid it.
-export const unhideConversation = (conversationId: string) => {
-  MemberShip.updateMany({ conversationId, hidden: true }, { hidden: false });
+export const unhideConversation = async (conversationId: string) => {
+  await MemberShip.updateMany(
+    { conversationId, hidden: true },
+    { hidden: false },
+  );
 };
