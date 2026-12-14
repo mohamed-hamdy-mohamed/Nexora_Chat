@@ -1,11 +1,12 @@
 import { Request, Response, NextFunction } from "express";
 import {
+  clearConversation,
   deleteMyMembership,
   getConversationById,
   listConversations,
   startDirect,
 } from "../services/conversation.service.js";
-import { emitConversationChanged } from "../socket/emit.js";
+import { emitConversationChanged, emitToUser } from "../socket/emit.js";
 
 // Start (or open) a direct conversation
 export const startDirectConversation = async (
@@ -81,8 +82,20 @@ export const deleteMyGroupMembership = async (
   }
 };
 
+// POST /api/conversations/:id/clear
 export const clearMyConversation = async (
   req: Request,
   res: Response,
   next: NextFunction,
-) => {};
+) => {
+  try {
+    const conversationId = req.params.id as string;
+    const userId = req.user!.id;
+
+    await clearConversation(conversationId, userId, Boolean(req.body.hide));
+    emitToUser(userId, "conversation:changed", { conversationId }); // refreshes his other tabs
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+};

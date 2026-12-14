@@ -13,7 +13,6 @@ import {
   createAudioUploadSignature,
   createImageUploadSignature,
 } from "../services/upload.service.js";
-import { clearConversation } from "../services/conversation.service.js";
 
 // POST /api/conversations/:id/messages
 export const postMessage = async (
@@ -174,24 +173,6 @@ export const removeMessage = async (
       });
     }
 
-    res.status(204).end();
-  } catch (error) {
-    next(error);
-  }
-};
-
-// POST /api/conversations/:id/clear
-export const clearMyConversation = async (
-  req: Request,
-  res: Response,
-  next: NextFunction,
-) => {
-  try {
-    const conversationId = req.params.id as string;
-    const userId = req.user!.id;
-
-    await clearConversation(conversationId, userId, Boolean(req.body.hide));
-    emitToUser(userId, "conversation:changed", { conversationId }); // refreshes his other tabs
     res.status(204).end();
   } catch (error) {
     next(error);

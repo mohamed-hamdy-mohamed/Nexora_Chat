@@ -111,7 +111,7 @@ export const saveAvatarValidation = [
 ];
 
 export const editMessageValidation = [
-  conversationIdRule(),
+  param("id").isMongoId(),
   param("messageId").isMongoId(),
   body("text").isString().bail().trim().isLength({ min: 1, max: 2000 }),
 ];
@@ -123,6 +123,7 @@ export const deleteMessageValidation = [
     .isIn(["me", "everyone"])
     .withMessage("Scope must be me or everyone."),
 ];
+
 export const clearConversationValidation = [
   param("id").isMongoId(),
   body("hide").optional().isBoolean().toBoolean(),

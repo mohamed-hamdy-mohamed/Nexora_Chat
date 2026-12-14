@@ -551,10 +551,10 @@ export const deleteMyMembership = async (
 
 export const clearConversation = async (
   conversationId: string,
-  currentUserId: string,
+  userId: string,
   hide: boolean,
 ) => {
-  await assertMember(conversationId, currentUserId);
+  await assertMember(conversationId, userId);
 
   const last = await Message.findOne({ conversationId })
     .sort({ _id: -1 })
@@ -562,7 +562,7 @@ export const clearConversation = async (
     .lean();
 
   await MemberShip.updateOne(
-    { conversationId, userId: currentUserId },
+    { conversationId, userId },
     { hidden: hide, ...(last ? { clearedBeforeMessageId: last._id } : {}) },
   );
 };
