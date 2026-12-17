@@ -83,6 +83,43 @@ export function removeMessageFromCache(
   );
 }
 
+export function patchRepliesTo(
+  queryClient: QueryClient,
+  currentUserId: string,
+  messageId: string,
+  patch: { snippet: string; deleted: boolean },
+) {
+  const queries = queryClient.getQueriesData<InfiniteData<MessageListResponse>>(
+    { queryKey: ["messages", currentUserId] },
+  );
+
+  for (const [key, current] of queries) {
+    if (!current) continue;
+
+    let changed = false;
+    const pages = current.pages.map((page) => {
+      let pageChanged = false;
+      const messages = page.messages.map((item) => {
+        const replyTo = item.replyTo;
+        if (!replyTo || replyTo.id !== messageId) return item;
+        pageChanged = true;
+        changed = true;
+        return {
+          ...item,
+          replyTo: {
+            ...replyTo,
+            snippet: patch.snippet,
+            deleted: patch.deleted,
+          },
+        };
+      });
+      return pageChanged ? { ...page, messages } : page;
+    });
+
+    if (changed) queryClient.setQueryData(key, { ...current, pages });
+  }
+}
+
 export function clearMessagesInCache(
   queryClient: QueryClient,
   currentUserId: string,

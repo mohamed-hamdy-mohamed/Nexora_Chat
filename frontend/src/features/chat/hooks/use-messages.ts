@@ -21,6 +21,8 @@ function toChatMessage(
     senderId: message.senderId,
     editedAt: message.editedAt ?? null,
     deleted: message.deleted === true,
+    replyTo: message.replyTo ?? null,
+    forwarded: message.forwarded === true,
   };
 
   switch (message.type) {

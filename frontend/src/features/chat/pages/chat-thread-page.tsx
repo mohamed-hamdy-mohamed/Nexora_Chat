@@ -1,77 +1,24 @@
-import { useEffect, useRef } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import toast from "react-hot-toast";
 import { ArrowLeft } from "lucide-react";
 import { Link, Navigate, useParams } from "react-router";
-import { useMe } from "@/features/auth";
 import { getErrorMessage, isNotFound } from "@/lib/api-error";
 import { Button, Spinner } from "@/shared/components";
 import { ChatEmptyState, ChatThread } from "../components";
-import { markConversationRead } from "../api";
-import { clearUnread } from "../lib/conversation-cache";
-import { useConversation, useMessages, useSendMessage } from "../hooks";
+import {
+  useConversation,
+  useMarkConversationRead,
+  useMessages,
+  useSendMessage,
+} from "../hooks";
 import { chatPaths } from "../paths";
 
 export function ChatThreadPage() {
   const { conversationId } = useParams();
-  const queryClient = useQueryClient();
-  const { data: me } = useMe();
   const conversationQuery = useConversation(conversationId);
   const messagesQuery = useMessages(conversationId);
   const sendMessageMutation = useSendMessage(conversationId ?? "");
-  const sentReadMessageIds = useRef(new Set<string>());
   const conversation = conversationQuery.data;
-  const newestMessage = messagesQuery.messages.at(-1);
-  const canSendReadReceipt =
-    conversation?.membershipStatus !== "left" &&
-    conversation?.membershipStatus !== "removed";
 
-  useEffect(() => {
-    if (
-      !canSendReadReceipt ||
-      !conversation?.id ||
-      !me?.id ||
-      !newestMessage ||
-      newestMessage.direction !== "incoming"
-    ) {
-      return;
-    }
-
-    const sendReadReceipt = () => {
-      if (
-        document.visibilityState !== "visible" ||
-        !document.hasFocus() ||
-        sentReadMessageIds.current.has(newestMessage.id)
-      ) {
-        return;
-      }
-
-      sentReadMessageIds.current.add(newestMessage.id);
-      void markConversationRead(conversation.id, newestMessage.id)
-        .then(() => {
-          clearUnread(queryClient, conversation.id);
-        })
-        .catch((error: unknown) => {
-          toast.error(getErrorMessage(error));
-        });
-    };
-
-    sendReadReceipt();
-    document.addEventListener("visibilitychange", sendReadReceipt);
-    window.addEventListener("focus", sendReadReceipt);
-
-    return () => {
-      document.removeEventListener("visibilitychange", sendReadReceipt);
-      window.removeEventListener("focus", sendReadReceipt);
-    };
-  }, [
-    canSendReadReceipt,
-    conversation?.id,
-    me?.id,
-    newestMessage?.direction,
-    newestMessage?.id,
-    queryClient,
-  ]);
+  useMarkConversationRead(conversation, messagesQuery.messages);
 
   if (!conversationId) {
     return <ChatEmptyState />;
@@ -111,17 +58,35 @@ export function ChatThreadPage() {
       }}
       hasMoreMessages={messagesQuery.hasNextPage}
       isLoadingMoreMessages={messagesQuery.isFetchingNextPage}
-      onLoadMoreMessages={() => {
-        void messagesQuery.fetchNextPage();
+      onLoadMoreMessages={async () => {
+        const result = await messagesQuery.fetchNextPage();
+        return {
+          hasNextPage: Boolean(result.hasNextPage),
+          ids: new Set(
+            result.data?.pages.flatMap((page) =>
+              page.messages.map((item) => item.id),
+            ) ?? [],
+          ),
+        };
       }}
-      onSendMessage={(text) =>
-        sendMessageMutation.mutateAsync({ type: "text", text })
+      onSendMessage={(text, replyToId) =>
+        sendMessageMutation.mutateAsync({ type: "text", text, replyToId })
       }
-      onSendAudio={(blob, durationSec) =>
-        sendMessageMutation.mutateAsync({ type: "audio", blob, durationSec })
+      onSendAudio={(blob, durationSec, replyToId) =>
+        sendMessageMutation.mutateAsync({
+          type: "audio",
+          blob,
+          durationSec,
+          replyToId,
+        })
       }
-      onSendImage={(file, caption) =>
-        sendMessageMutation.mutateAsync({ type: "image", file, caption })
+      onSendImage={(file, caption, replyToId) =>
+        sendMessageMutation.mutateAsync({
+          type: "image",
+          file,
+          caption,
+          replyToId,
+        })
       }
       isSendingMessage={sendMessageMutation.isPending}
       sendMessageError={

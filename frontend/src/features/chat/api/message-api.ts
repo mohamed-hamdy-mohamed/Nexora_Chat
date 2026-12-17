@@ -21,6 +21,25 @@ export async function listMessages(
   return data;
 }
 
+export type ForwardMessageResult = {
+  conversationId: string;
+  message: MessageItem | null;
+  error?: string;
+};
+
+export async function forwardMessage(
+  conversationId: string,
+  messageId: string,
+  targetConversationIds: string[],
+) {
+  const { data } = await apiClient.post<{ results: ForwardMessageResult[] }>(
+    `/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}/forward`,
+    { targetConversationIds },
+  );
+
+  return data.results;
+}
+
 export async function sendMessage(
   conversationId: string,
   payload: SendMessagePayload,
@@ -81,6 +100,7 @@ export async function sendAudioMessage(
   conversationId: string,
   blob: Blob,
   durationSec: number,
+  replyToId?: string,
 ) {
   const { data: signature } = await apiClient.post<AudioUploadSignature>(
     `/conversations/${encodeURIComponent(conversationId)}/messages/audio-signature`,
@@ -130,6 +150,7 @@ export async function sendAudioMessage(
       publicId: uploadResult.public_id,
       durationSec,
     },
+    ...(replyToId ? { replyToId } : {}),
   });
 }
 
@@ -137,6 +158,7 @@ export async function sendImageMessage(
   conversationId: string,
   file: File,
   caption: string,
+  replyToId?: string,
 ) {
   const { data: signature } = await apiClient.post<ImageUploadSignature>(
     `/conversations/${encodeURIComponent(conversationId)}/messages/image-signature`,
@@ -185,5 +207,6 @@ export async function sendImageMessage(
       height: uploadResult.height,
     },
     ...(trimmedCaption ? { text: trimmedCaption } : {}),
+    ...(replyToId ? { replyToId } : {}),
   });
 }

@@ -10,16 +10,19 @@ const menuItemClassName =
 const menuDangerClassName =
   "flex cursor-pointer rounded-lg px-3 py-2 text-left text-sm text-destructive outline-none select-none data-highlighted:bg-destructive/10";
 
+export type MessageActionItem = {
+  key: string;
+  label: string;
+  danger?: boolean;
+  onSelect: () => void;
+};
+
 type MessageActionsMenuProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   anchor: RefObject<HTMLDivElement | null>;
   isOutgoing: boolean;
-  canCopy: boolean;
-  canEdit: boolean;
-  onCopy: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
+  items: readonly MessageActionItem[];
 };
 
 export function MessageActionsMenu({
@@ -27,11 +30,7 @@ export function MessageActionsMenu({
   onOpenChange,
   anchor,
   isOutgoing,
-  canCopy,
-  canEdit,
-  onCopy,
-  onEdit,
-  onDelete,
+  items,
 }: MessageActionsMenuProps) {
   return (
     <Menu.Root open={open} onOpenChange={onOpenChange}>
@@ -60,19 +59,17 @@ export function MessageActionsMenu({
           className="z-[var(--z-dropdown)]"
         >
           <Menu.Popup className={menuPopupClassName}>
-            {canCopy ? (
-              <Menu.Item className={menuItemClassName} onClick={onCopy}>
-                Copy
+            {items.map((item) => (
+              <Menu.Item
+                key={item.key}
+                className={
+                  item.danger ? menuDangerClassName : menuItemClassName
+                }
+                onClick={item.onSelect}
+              >
+                {item.label}
               </Menu.Item>
-            ) : null}
-            {canEdit ? (
-              <Menu.Item className={menuItemClassName} onClick={onEdit}>
-                Edit
-              </Menu.Item>
-            ) : null}
-            <Menu.Item className={menuDangerClassName} onClick={onDelete}>
-              {isOutgoing ? "Delete" : "Delete for me"}
-            </Menu.Item>
+            ))}
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>

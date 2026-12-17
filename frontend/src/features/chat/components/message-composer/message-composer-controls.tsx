@@ -16,8 +16,8 @@ import { Button, Textarea } from "@/shared/components";
 import {
   AudioMessagePlayer,
   formatAudioDuration,
-} from "./audio-message-player";
-import type { VoiceRecordingState } from "../hooks/use-voice-recording";
+} from "../audio-message-player";
+import type { VoiceRecordingState } from "../../hooks/use-voice-recording";
 
 const sendActionClassName =
   "rounded-full bg-message-outgoing text-white shadow-sm ";
@@ -88,6 +88,7 @@ export function MessageComposerInput({
       </div>
       <div className="flex min-w-0 flex-1 items-end">
         <Textarea
+          dir="auto"
           ref={textareaRef}
           id={inputId}
           value={draft}

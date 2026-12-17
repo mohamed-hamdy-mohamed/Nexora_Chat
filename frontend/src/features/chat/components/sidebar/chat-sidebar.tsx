@@ -11,10 +11,10 @@ import {
 import { getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import { SearchInput } from "@/shared/components";
-import { useConversations, useStartDirectConversation } from "../hooks";
-import { chatPaths } from "../paths";
-import { ConversationList } from "./conversation-list";
-import { CreateGroupDialog } from "./group";
+import { useConversations, useStartDirectConversation } from "../../hooks";
+import { chatPaths } from "../../paths";
+import { ConversationList } from "../conversation-list";
+import { CreateGroupDialog } from "../group";
 import { SidebarAccount } from "./sidebar-account";
 import { SidebarBrand } from "./sidebar-brand";
 import { SidebarProfile } from "./sidebar-profile";

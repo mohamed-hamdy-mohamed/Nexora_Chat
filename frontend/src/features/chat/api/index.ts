@@ -16,6 +16,7 @@ export {
 export {
   deleteMessage,
   editMessage,
+  forwardMessage,
   listMessages,
   sendAudioMessage,
   sendImageMessage,

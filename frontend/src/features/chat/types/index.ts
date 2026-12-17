@@ -7,6 +7,7 @@ export type {
   ConversationUser,
   MessageDirection,
   MessageItem,
+  MessageReply,
   MessageListResponse,
   SendMessagePayload,
 } from "./chat";

@@ -4,7 +4,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import { chatPaths } from "../paths";
 import { CallLayer } from "@/features/calls/components/call-layer";
-import { ChatSidebar } from "./chat-sidebar";
+import { ChatSidebar } from "./sidebar";
 
 export function ChatLayout() {
   const match = useMatch(chatPaths.conversationPattern);

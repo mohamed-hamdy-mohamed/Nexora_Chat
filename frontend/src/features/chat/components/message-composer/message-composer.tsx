@@ -10,8 +10,14 @@ import {
 import { LoaderCircle, Send, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button, Textarea } from "@/shared/components";
-import { useMessageComposerDraft } from "../hooks/use-message-composer-draft";
-import { useVoiceRecording } from "../hooks/use-voice-recording";
+import { useMessageComposerDraft } from "../../hooks/use-message-composer-draft";
+import { useVoiceRecording } from "../../hooks/use-voice-recording";
+import {
+  clearReplyDraft,
+  getReplyDraft,
+  replySnippetText,
+  useReplyDraft,
+} from "../../lib/reply-draft";
 import {
   MessageComposerInput,
   VoiceMessageControls,
@@ -24,9 +30,17 @@ const sendActionClassName =
 type MessageComposerProps = {
   conversationName: string;
   conversationId: string;
-  onSend: (text: string) => Promise<unknown>;
-  onSendAudio: (blob: Blob, durationSec: number) => Promise<unknown>;
-  onSendImage: (file: File, caption: string) => Promise<unknown>;
+  onSend: (text: string, replyToId?: string) => Promise<unknown>;
+  onSendAudio: (
+    blob: Blob,
+    durationSec: number,
+    replyToId?: string,
+  ) => Promise<unknown>;
+  onSendImage: (
+    file: File,
+    caption: string,
+    replyToId?: string,
+  ) => Promise<unknown>;
   isSending?: boolean;
   errorMessage?: string;
 };
@@ -46,7 +60,14 @@ export function MessageComposer({
   const imagePreviewUrlRef = useRef<string | null>(null);
   const { draft, setDraft, handleDraftChange, stopTyping } =
     useMessageComposerDraft(conversationId);
-  const recording = useVoiceRecording(onSendAudio, isSending);
+  const reply = useReplyDraft(conversationId);
+  const recording = useVoiceRecording(async (blob, durationSec) => {
+    const replyToId = getReplyDraft(conversationId)?.messageId;
+    await onSendAudio(blob, durationSec, replyToId);
+    if (replyToId && getReplyDraft(conversationId)?.messageId === replyToId) {
+      clearReplyDraft(conversationId);
+    }
+  }, isSending);
   const [selectedImage, setSelectedImage] = useState<{
     file: File;
     url: string;
@@ -94,8 +115,17 @@ export function MessageComposer({
     stopTyping();
     setImageError(null);
     setIsSendingImage(true);
-    void onSendImage(selectedImage.file, imageCaption.trim())
-      .then(() => clearSelectedImage())
+    const replyToId = getReplyDraft(conversationId)?.messageId;
+    void onSendImage(selectedImage.file, imageCaption.trim(), replyToId)
+      .then(() => {
+        clearSelectedImage();
+        if (
+          replyToId &&
+          getReplyDraft(conversationId)?.messageId === replyToId
+        ) {
+          clearReplyDraft(conversationId);
+        }
+      })
       .catch(() => undefined)
       .finally(() => setIsSendingImage(false));
   }
@@ -115,8 +145,17 @@ export function MessageComposer({
     if (!text || isSending) return;
 
     stopTyping();
-    void onSend(text)
-      .then(() => setDraft(""))
+    const replyToId = getReplyDraft(conversationId)?.messageId;
+    void onSend(text, replyToId)
+      .then(() => {
+        setDraft("");
+        if (
+          replyToId &&
+          getReplyDraft(conversationId)?.messageId === replyToId
+        ) {
+          clearReplyDraft(conversationId);
+        }
+      })
       .catch(() => undefined);
   }
 
@@ -140,6 +179,11 @@ export function MessageComposer({
     [],
   );
 
+  useEffect(() => {
+    if (!reply) return;
+    textareaRef.current?.focus();
+  }, [reply]);
+
   return (
     <form
       data-slot="message-composer"
@@ -151,7 +195,51 @@ export function MessageComposer({
         isSendingImage
       }
       onSubmit={handleSubmit}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !reply) return;
+        event.preventDefault();
+        clearReplyDraft(conversationId);
+      }}
     >
+      {reply ? (
+        <div className="mb-1 flex items-center gap-2 rounded-xl bg-composer px-2 py-2 text-composer-foreground shadow-xl">
+          <span
+            aria-hidden="true"
+            className="w-1 self-stretch rounded-full bg-accent"
+          />
+          <div className="min-w-0 flex-1">
+            <p
+              dir="auto"
+              className="truncate text-xs font-semibold text-accent"
+            >
+              {reply.senderName}
+            </p>
+            <p
+              dir="auto"
+              className="line-clamp-2 text-xs break-words text-muted-foreground"
+            >
+              {replySnippetText(reply.type, reply.snippet)}
+            </p>
+          </div>
+          {reply.imageUrl ? (
+            <img
+              src={reply.imageUrl}
+              alt=""
+              className="size-10 shrink-0 rounded-md object-cover"
+            />
+          ) : null}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Cancel reply"
+            className="size-8 shrink-0 rounded-full text-muted-foreground hover:bg-accent"
+            onClick={() => clearReplyDraft(conversationId)}
+          >
+            <X aria-hidden="true" />
+          </Button>
+        </div>
+      ) : null}
       <input
         ref={imageInputRef}
         type="file"

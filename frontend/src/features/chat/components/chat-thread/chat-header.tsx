@@ -7,15 +7,15 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { Avatar, Button } from "@/shared/components";
 import { initials } from "@/lib/initials";
 import { cn } from "@/lib/utils";
-import { conversationTitle } from "../lib/conversations";
-import { chatPaths } from "../paths";
-import type { ConversationListItem } from "../types";
-import { useGroupTypingLabel, useIsTyping } from "../hooks";
+import { conversationTitle } from "../../lib/conversations";
+import { chatPaths } from "../../paths";
+import type { ConversationListItem } from "../../types";
+import { useGroupTypingLabel, useIsTyping } from "../../hooks";
 import {
   ConversationMenuButton,
   isFormerGroupMember,
-} from "./conversation-actions";
-import { GroupChatIdentity } from "./group";
+} from "../conversation-actions";
+import { GroupChatIdentity } from "../group";
 
 type ChatHeaderProps = {
   conversation: ConversationListItem;

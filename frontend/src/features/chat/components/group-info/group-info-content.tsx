@@ -3,7 +3,7 @@ import type { UserSearchResult } from "@/features/users";
 import { getErrorMessage } from "@/lib/api-error";
 import { Button } from "@/shared/components";
 import type { ConversationMember } from "../../types";
-import { ConversationListStatus } from "../conversation-list-status";
+import { ConversationListStatus } from "../conversation-list/conversation-list-status";
 import { GroupMemberList } from "../group/group-member-list";
 import { AddMembersPanel } from "./add-members-panel";
 import type { GroupMemberRowActions } from "./group-member-row";

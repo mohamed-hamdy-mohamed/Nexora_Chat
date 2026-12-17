@@ -1,8 +1,8 @@
-import { conversationTitle } from "../lib/conversations";
-import type { ChatMessage, ConversationListItem } from "../types";
+import { conversationTitle } from "../../lib/conversations";
+import type { ChatMessage, ConversationListItem } from "../../types";
 import { ChatHeader } from "./chat-header";
-import { MessageComposer } from "./message-composer";
-import { MessageList } from "./message-list";
+import { MessageComposer } from "../message-composer";
+import { MessageList } from "../message-list";
 
 type ChatThreadProps = {
   conversation: ConversationListItem;
@@ -13,10 +13,21 @@ type ChatThreadProps = {
   onRetryMessages?: () => void;
   hasMoreMessages?: boolean;
   isLoadingMoreMessages?: boolean;
-  onLoadMoreMessages?: () => void;
-  onSendMessage: (text: string) => Promise<unknown>;
-  onSendAudio: (blob: Blob, durationSec: number) => Promise<unknown>;
-  onSendImage: (file: File, caption: string) => Promise<unknown>;
+  onLoadMoreMessages?: () => Promise<{
+    hasNextPage: boolean;
+    ids: ReadonlySet<string>;
+  }>;
+  onSendMessage: (text: string, replyToId?: string) => Promise<unknown>;
+  onSendAudio: (
+    blob: Blob,
+    durationSec: number,
+    replyToId?: string,
+  ) => Promise<unknown>;
+  onSendImage: (
+    file: File,
+    caption: string,
+    replyToId?: string,
+  ) => Promise<unknown>;
   isSendingMessage?: boolean;
   sendMessageError?: string;
 };

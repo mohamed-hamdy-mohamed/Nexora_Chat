@@ -5,13 +5,13 @@ import { queryKeys } from "@/lib/query-keys";
 import { initials } from "@/lib/initials";
 import { Avatar } from "@/shared/components";
 import { cn } from "@/lib/utils";
-import { conversationTitle } from "../lib/conversations";
-import { formatConversationTimestamp } from "../lib/message-time";
-import { chatPaths } from "../paths";
-import type { ConversationListItem as Conversation } from "../types";
-import { useGroupTypingLabel, useIsTyping } from "../hooks";
-import { ConversationContextMenu } from "./conversation-actions";
-import { GroupAvatar } from "./group";
+import { conversationTitle } from "../../lib/conversations";
+import { formatConversationTimestamp } from "../../lib/message-time";
+import { chatPaths } from "../../paths";
+import type { ConversationListItem as Conversation } from "../../types";
+import { useGroupTypingLabel, useIsTyping } from "../../hooks";
+import { ConversationContextMenu } from "../conversation-actions";
+import { GroupAvatar } from "../group";
 
 type ConversationListItemProps = {
   conversation: Conversation;

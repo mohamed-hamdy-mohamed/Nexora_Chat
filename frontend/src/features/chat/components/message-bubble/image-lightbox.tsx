@@ -1,19 +1,23 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
 
-type MessageImagePreviewProps = {
+type LightboxImage = {
+  url: string;
+};
+
+type ImageLightboxProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  src: string;
+  image: LightboxImage;
   alt: string;
 };
 
-export function MessageImagePreview({
+export function ImageLightbox({
   open,
   onOpenChange,
-  src,
+  image,
   alt,
-}: MessageImagePreviewProps) {
+}: ImageLightboxProps) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -27,7 +31,7 @@ export function MessageImagePreview({
             <X aria-hidden="true" />
           </Dialog.Close>
           <img
-            src={src}
+            src={image.url}
             alt={alt}
             className="max-h-full max-w-full object-contain"
           />

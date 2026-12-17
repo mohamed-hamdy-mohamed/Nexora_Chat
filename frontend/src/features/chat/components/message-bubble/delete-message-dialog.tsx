@@ -1,23 +1,22 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Button, Spinner } from "@/shared/components";
+import type { MessageDeleteScope } from "./hooks/use-message-mutations";
 
-export type MessageDeleteScope = "me" | "everyone";
-
-type MessageDeleteDialogProps = {
+type DeleteMessageDialogProps = {
   open: boolean;
-  pendingScope: MessageDeleteScope | null;
-  canDeleteForEveryone: boolean;
   onOpenChange: (open: boolean) => void;
+  canDeleteForEveryone: boolean;
+  pendingScope: MessageDeleteScope | null;
   onDelete: (scope: MessageDeleteScope) => void;
 };
 
-export function MessageDeleteDialog({
+export function DeleteMessageDialog({
   open,
-  pendingScope,
-  canDeleteForEveryone,
   onOpenChange,
+  canDeleteForEveryone,
+  pendingScope,
   onDelete,
-}: MessageDeleteDialogProps) {
+}: DeleteMessageDialogProps) {
   return (
     <Dialog.Root
       open={open}

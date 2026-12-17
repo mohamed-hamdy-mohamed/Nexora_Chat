@@ -2,9 +2,9 @@ import { useState } from "react";
 import { UserInfoView } from "@/features/users";
 import { initials } from "@/lib/initials";
 import { Avatar } from "@/shared/components";
-import { conversationTitle } from "../lib/conversations";
-import type { ConversationListItem } from "../types";
-import { GroupAvatar, GroupInfoView } from "./group";
+import { conversationTitle } from "../../lib/conversations";
+import type { ConversationListItem } from "../../types";
+import { GroupAvatar, GroupInfoView } from "../group";
 
 type ConversationInfoCardProps = {
   conversation: ConversationListItem;

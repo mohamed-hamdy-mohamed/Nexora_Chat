@@ -1,6 +1,7 @@
 import type { MessageItem } from "../../types";
 import { invalidateConversations } from "../../lib/conversation-cache";
 import {
+  patchRepliesTo,
   removeMessageFromCache,
   updateMessageInCache,
 } from "../../lib/message-cache";
@@ -27,8 +28,14 @@ export function createMessageDeletedHandler({
 
     if (scope === "me") {
       removeMessageFromCache(queryClient, userId, conversationId, messageId);
-    } else if (message) {
-      updateMessageInCache(queryClient, userId, conversationId, message);
+    } else if (scope === "everyone") {
+      if (message) {
+        updateMessageInCache(queryClient, userId, conversationId, message);
+      }
+      patchRepliesTo(queryClient, userId, messageId, {
+        snippet: "",
+        deleted: true,
+      });
     }
 
     invalidateConversations(queryClient, userId);

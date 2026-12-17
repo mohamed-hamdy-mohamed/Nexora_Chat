@@ -2,7 +2,7 @@ import { Popover } from "@base-ui/react/popover";
 import { initials } from "@/lib/initials";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/shared/components";
-import { formatMessageTime } from "../lib/message-time";
+import { formatMessageTime } from "../../lib/message-time";
 
 export type SeenReceipt = {
   id: string;
@@ -46,6 +46,29 @@ export function SeenReceipts({
   align = "end",
 }: SeenReceiptsProps) {
   if (seenBy.length === 0) return null;
+
+  if (placement === "inline") {
+    const names = seenBy.map((reader) => reader.username).join(", ");
+    return (
+      <span
+        className="mt-1 flex items-center justify-end gap-1"
+        aria-label={`Seen by ${names}. Read times are not provided.`}
+      >
+        {seenBy.map((reader) => (
+          <Avatar
+            key={reader.id}
+            title={`Seen by ${reader.username}. Read time is not available.`}
+            aria-label={`Seen by ${reader.username}; read time is not available`}
+            alt={reader.username}
+            avatarUrl={reader.avatarUrl}
+            fallback={initials(reader.username) || "?"}
+            size="sm"
+            className="size-5 border-white/30 bg-secondary text-[0.5rem]"
+          />
+        ))}
+      </span>
+    );
+  }
 
   const visible = seenBy.slice(0, visibleAvatarCount);
   const hiddenCount = seenBy.length - visible.length;

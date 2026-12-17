@@ -2,13 +2,11 @@ import { useEffect, useRef, type MouseEvent, type TouchEvent } from "react";
 
 const longPressMs = 500;
 
-export function useMessageLongPress(enabled: boolean, onLongPress: () => void) {
+export function useLongPress(enabled: boolean, onLongPress: () => void) {
   const timerRef = useRef<number | null>(null);
   const originRef = useRef<{ x: number; y: number } | null>(null);
   const onLongPressRef = useRef(onLongPress);
   const enabledRef = useRef(enabled);
-  onLongPressRef.current = onLongPress;
-  enabledRef.current = enabled;
 
   function clearTimer() {
     if (timerRef.current != null) {
@@ -32,6 +30,11 @@ export function useMessageLongPress(enabled: boolean, onLongPress: () => void) {
       document.removeEventListener("click", stopNextClick, true);
     }, 700);
   }
+
+  useEffect(() => {
+    onLongPressRef.current = onLongPress;
+    enabledRef.current = enabled;
+  }, [enabled, onLongPress]);
 
   useEffect(() => clearTimer, []);
   useEffect(() => {

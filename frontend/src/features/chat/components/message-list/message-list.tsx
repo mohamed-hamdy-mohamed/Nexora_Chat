@@ -1,15 +1,20 @@
-import { useEffect, useRef } from "react";
-import { useMe } from "@/features/auth";
 import { initials } from "@/lib/initials";
 import { Avatar, Button, Spinner } from "@/shared/components";
-import type { ChatMessage, ConversationListItem } from "../types";
-import { groupMessagesByDay } from "../lib/message-time";
-import { GroupAvatar } from "./group";
-import { MessageBubble, type SeenReceipt } from "./message-bubble";
+import type { ChatMessage, ConversationListItem } from "../../types";
+import { groupMessagesByDay } from "../../lib/message-time";
+import { GroupAvatar } from "../group";
+import { MessageBubble } from "../message-bubble";
 import { MessageDateSeparator } from "./message-date-separator";
-import { useGroupTypingLabel, useIsTyping } from "../hooks";
+import { useGroupTypingLabel, useIsTyping } from "../../hooks";
 import { TypingDots } from "./typing-dots";
-import { conversationTitle, messageSenderLabel } from "../lib/conversations";
+import { conversationTitle, messageSenderLabel } from "../../lib/conversations";
+import { useJumpToMessage } from "./hooks/use-jump-to-message";
+import {
+  useMessageScroll,
+  type LoadOlderMessages,
+} from "./hooks/use-message-scroll";
+import { useReadReceipts } from "./hooks/use-read-receipts";
+import { messageAvatarUrl, replySenderName } from "./lib/message-helpers";
 
 type MessageListProps = {
   conversation: ConversationListItem;
@@ -20,7 +25,7 @@ type MessageListProps = {
   onRetry?: () => void;
   hasMore?: boolean;
   isLoadingMore?: boolean;
-  onLoadMore?: () => void;
+  onLoadMore?: LoadOlderMessages;
 };
 
 export function MessageList({
@@ -34,16 +39,15 @@ export function MessageList({
   isLoadingMore = false,
   onLoadMore,
 }: MessageListProps) {
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  const { data: me } = useMe();
-  const groups = groupMessagesByDay([...messages]);
-  const title = conversationTitle(conversation);
   const isGroup = conversation.type === "group";
+  const { currentUserId, seenByMessageId } = useReadReceipts(
+    conversation,
+    messages,
+  );
   const peerIsTyping = useIsTyping(
     conversation.id,
     conversation.anotherUser?.id,
   );
-
   const groupTypingLabel = useGroupTypingLabel(
     conversation.id,
     isGroup ? conversation.members : undefined,
@@ -51,22 +55,34 @@ export function MessageList({
   const anotherUserIsTyping = isGroup
     ? groupTypingLabel !== null
     : peerIsTyping;
-  const seenByMessageId = readReceiptsByMessage(
+  const {
+    scrollerRef,
+    pauseStickUntilRef,
+    pendingJumpRef,
+    flashMessageRef,
+    loadOlderMessages,
+  } = useMessageScroll({
+    conversationId: conversation.id,
     messages,
-    isGroup
-      ? (conversation.members ?? []).filter((member) => member.id !== me?.id)
-      : conversation.anotherUser
-        ? [conversation.anotherUser]
-        : [],
-  );
+    anotherUserIsTyping,
+    groupTypingLabel,
+    onLoadMore,
+  });
+  const { jumpToMessage } = useJumpToMessage({
+    conversationId: conversation.id,
+    hasMore,
+    onLoadMore,
+    scrollerRef,
+    pendingJumpRef,
+    pauseStickUntilRef,
+    flashMessageRef,
+  });
 
-  useEffect(() => {
-    const node = scrollerRef.current;
-    if (!node) {
-      return;
-    }
-    node.scrollTop = node.scrollHeight;
-  }, [anotherUserIsTyping, conversation.id, groupTypingLabel, messages.length]);
+  const groups = groupMessagesByDay([...messages]);
+  const title = conversationTitle(conversation);
+  const readOnly =
+    conversation.membershipStatus === "left" ||
+    conversation.membershipStatus === "removed";
 
   if (isPending) {
     return (
@@ -126,7 +142,9 @@ export function MessageList({
               size="sm"
               className="text-foreground/70 dark:text-white/70"
               disabled={isLoadingMore}
-              onClick={onLoadMore}
+              onClick={() => {
+                void loadOlderMessages();
+              }}
             >
               {isLoadingMore ? (
                 <Spinner size="sm" label="Loading more messages" />
@@ -156,6 +174,15 @@ export function MessageList({
                       senderAvatarUrl={messageAvatarUrl(conversation, message)}
                       isGroup={isGroup}
                       seenBy={seenByMessageId.get(message.id)}
+                      readOnly={readOnly}
+                      replySenderName={replySenderName(
+                        conversation,
+                        message.replyTo,
+                        currentUserId,
+                      )}
+                      onJumpToMessage={(messageId) => {
+                        void jumpToMessage(messageId);
+                      }}
                     />
                   ))}
                 </ol>
@@ -201,63 +228,4 @@ export function MessageList({
       </div>
     </div>
   );
-}
-
-type ReadCursor = {
-  id: string;
-  username: string;
-  avatarUrl?: string | null;
-  lastReadMessageId?: string | null;
-};
-
-function messageAvatarUrl(
-  conversation: ConversationListItem,
-  message: ChatMessage,
-) {
-  if (message.type === "system" || message.direction === "outgoing")
-    return null;
-  if (conversation.type === "direct") {
-    return conversation.anotherUser?.avatarUrl ?? null;
-  }
-  return (
-    conversation.members?.find((member) => member.id === message.senderId)
-      ?.avatarUrl ?? null
-  );
-}
-
-/** Latest outgoing message covered by one reader's cursor. Same comparison as direct chats. */
-function latestReadOutgoingId(
-  messages: readonly ChatMessage[],
-  lastReadMessageId: string | null | undefined,
-) {
-  if (!lastReadMessageId) return undefined;
-
-  return messages.findLast(
-    (message) =>
-      message.type !== "system" &&
-      message.direction === "outgoing" &&
-      message.id <= lastReadMessageId,
-  )?.id;
-}
-
-function readReceiptsByMessage(
-  messages: readonly ChatMessage[],
-  readers: readonly ReadCursor[],
-) {
-  const seenByMessageId = new Map<string, SeenReceipt[]>();
-
-  for (const reader of readers) {
-    const messageId = latestReadOutgoingId(messages, reader.lastReadMessageId);
-    if (!messageId) continue;
-
-    const receipts = seenByMessageId.get(messageId) ?? [];
-    receipts.push({
-      id: reader.id,
-      username: reader.username,
-      avatarUrl: reader.avatarUrl ?? null,
-    });
-    seenByMessageId.set(messageId, receipts);
-  }
-
-  return seenByMessageId;
 }

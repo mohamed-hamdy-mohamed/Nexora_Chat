@@ -1,6 +1,6 @@
 import { getErrorMessage } from "@/lib/api-error";
 import { Spinner } from "@/shared/components";
-import { useConversations } from "../hooks";
+import { useConversations } from "../../hooks";
 import { ConversationEmptyState } from "./conversation-empty-state";
 import { ConversationListItem } from "./conversation-list-item";
 import { ConversationListStatus } from "./conversation-list-status";

@@ -43,6 +43,14 @@ export type ConversationListItem = {
   members?: ConversationMember[];
 };
 
+export type MessageReply = {
+  id: string;
+  senderId: string;
+  type: "text" | "audio" | "image" | "system";
+  snippet: string;
+  deleted: boolean;
+};
+
 type ChatMessageFields = {
   id: string;
   body: string;
@@ -52,6 +60,8 @@ type ChatMessageFields = {
   senderId: string;
   editedAt: string | null;
   deleted: boolean;
+  replyTo: MessageReply | null;
+  forwarded: boolean;
 };
 
 type AudioMessage = { url: string; durationSec: number };
@@ -79,6 +89,8 @@ type MessageItemFields = {
   createdAt: string;
   editedAt: string | null;
   deleted: boolean;
+  replyTo: MessageReply | null;
+  forwarded: boolean;
 };
 
 export type MessageItem =
@@ -95,13 +107,15 @@ export type MessageItem =
     })
   | (MessageItemFields & { type: "system"; audio: null; image: null });
 
+type ReplyTarget = { replyToId?: string };
+
 export type SendMessagePayload =
-  | { type?: "text"; text: string }
-  | {
+  | (ReplyTarget & { type?: "text"; text: string })
+  | (ReplyTarget & {
       type: "audio";
       audio: { url: string; publicId: string; durationSec: number };
-    }
-  | {
+    })
+  | (ReplyTarget & {
       type: "image";
       image: {
         url: string;
@@ -110,7 +124,7 @@ export type SendMessagePayload =
         height: number;
       };
       text?: string;
-    };
+    });
 
 export type MessageListResponse = {
   messages: MessageItem[];
