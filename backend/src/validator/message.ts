@@ -5,6 +5,7 @@ const conversationIdRule = () =>
 
 export const sendMessageValidation = [
   conversationIdRule(),
+  body("replyToId").optional().isMongoId().withMessage("Invalid reply id"),
 
   body("type")
     .optional()
@@ -127,4 +128,13 @@ export const deleteMessageValidation = [
 export const clearConversationValidation = [
   param("id").isMongoId(),
   body("hide").optional().isBoolean().toBoolean(),
+];
+
+export const forwardValidation = [
+  param("id").isMongoId(),
+  param("messageId").isMongoId(),
+  body("targetConversationIds")
+    .isArray({ min: 1, max: 5 })
+    .withMessage("Choose between 1 and 5 chats."),
+  body("targetConversationIds.*").isString().bail().isMongoId(),
 ];

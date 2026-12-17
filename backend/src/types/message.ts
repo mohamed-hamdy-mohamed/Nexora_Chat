@@ -1,22 +1,26 @@
 import { Types } from "mongoose";
 
 export type MessageType = "text" | "audio" | "image" | "system";
+
 export type MessageAudio = {
   url: string;
   publicId: string;
   durationSec: number;
 };
 
-export type SendPayload =
-  | { type: "text"; text: string }
-  | { type: "audio"; audio: MessageAudio }
-  | { type: "image"; image: MessageImage; text?: string };
-
 export type MessageImage = {
   url: string;
   publicId: string;
   width: number;
   height: number;
+};
+
+export type MessageReply = {
+  id: string;
+  senderId: string;
+  type: MessageType;
+  snippet: string; // text or caption cut to 100 characters, empty for voice
+  deleted: boolean;
 };
 
 export type IMessage = {
@@ -29,6 +33,8 @@ export type IMessage = {
   editedAt?: Date;
   deletedAt?: Date;
   hiddenFor?: Types.ObjectId[];
+  replyTo?: Types.ObjectId | null;
+  forwarded: boolean;
   createdAt: Date;
 };
 
@@ -43,6 +49,8 @@ export type MessageItem = {
   editedAt?: string;
   deleted?: boolean;
   hiddenFor?: Types.ObjectId[];
+  replyTo: MessageReply | null;
+  forwarded: boolean;
   createdAt: string;
 };
 
@@ -55,7 +63,7 @@ export type SendMessagePayload =
       type: "audio";
       audio: MessageAudio;
     }
-  | { type: "image"; image: MessageImage };
+  | { type: "image"; image: MessageImage; text?: string };
 
 export type MessageLike = IMessage & { _id: Types.ObjectId };
 
@@ -65,4 +73,9 @@ export type PreviewMessage = {
   text?: string;
   deletedAt?: Date;
   hiddenFor?: Types.ObjectId[];
+};
+
+export type SendOptions = {
+  replyToId?: string;
+  forwarded?: boolean;
 };

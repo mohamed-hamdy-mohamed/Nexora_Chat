@@ -49,6 +49,8 @@ const messageSchema = new Schema<IMessage>(
     deletedAt: { type: Date },
     // default undefined: do not store an empty array on every message
     hiddenFor: { type: [Schema.Types.ObjectId], default: undefined },
+    replyTo: { type: Schema.Types.ObjectId, ref: "Message" },
+    forwarded: { type: Boolean },
   },
   { timestamps: true },
 );

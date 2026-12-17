@@ -2,6 +2,7 @@ import MemberShip from "../models/member.model.js";
 import Conversation from "../models/conversation.model.js";
 import HttpError from "./httpError.js";
 import { Types } from "mongoose";
+import Message from "../models/message.model.js";
 
 // Active members only: every write action and realtime delivery goes through this.
 export const getMemberShip = (conversationId: string, userId: string) => {
@@ -81,3 +82,21 @@ export const freezeHistory = (
   userId: string,
   lastVisibleMessageId: string,
 ) => MemberShip.updateOne({ conversationId, userId }, { lastVisibleMessageId });
+
+// Assert Reply Message
+
+export const assertCanReplyTo = async (
+  conversationId: string,
+  replyToId: string,
+) => {
+  const original = await Message.findOne({
+    _id: replyToId,
+    conversationId,
+  })
+    .select("type deletedAt")
+    .lean();
+
+  if (!original || original.deletedAt || original.type === "system") {
+    throw new HttpError(400, "You cannot reply to this message.");
+  }
+};

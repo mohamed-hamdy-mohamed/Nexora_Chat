@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { env } from "../config/env.js";
 import { assertMember } from "../utils/memberShip.js";
+import HttpError from "../utils/httpError.js";
 
 type UploadParams = Record<string, string | number | boolean>;
 
@@ -111,4 +112,32 @@ export const destroyAsset = async (
   } catch (error: any) {
     console.error("Could not delete asset:", error.message);
   }
+};
+
+// copy Asset
+export const copyAsset = async (
+  sourceUrl: string,
+  publicId: string,
+  resourceType: "image" | "video",
+) => {
+  const timestamp = Math.floor(Date.now() / 1000);
+  const body = new URLSearchParams({
+    file: sourceUrl,
+    public_id: publicId,
+    timestamp: String(timestamp),
+    api_key: env.CLOUDINARY_API_KEY,
+    signature: sign({ public_id: publicId, timestamp }),
+  });
+
+  const response = await fetch(
+    `https://api.cloudinary.com/v1_1/${env.CLOUDINARY_CLOUD_NAME}/${resourceType}/upload`,
+    { method: "POST", body },
+  );
+  if (!response.ok) throw new HttpError(502, "Could not copy the file.");
+
+  const data = (await response.json()) as {
+    secure_url: string;
+    public_id: string;
+  };
+  return { url: data.secure_url, publicId: data.public_id };
 };

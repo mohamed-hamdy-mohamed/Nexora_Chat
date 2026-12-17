@@ -4,6 +4,7 @@ import authValidate from "../middleware/validate.js";
 import {
   deleteMessageValidation,
   editMessageValidation,
+  forwardValidation,
   listMessagesValidation,
   sendAudioValidation,
   sendImageValidation,
@@ -12,6 +13,7 @@ import {
 import {
   createAudioSignature,
   createImageSignature,
+  forwardMessageToConversations,
   getMessages,
   patchMessage,
   postMessage,
@@ -46,6 +48,13 @@ router.delete(
   deleteMessageValidation,
   authValidate,
   removeMessage,
+);
+
+router.post(
+  "/:messageId/forward",
+  forwardValidation,
+  authValidate,
+  forwardMessageToConversations,
 );
 
 export default router;

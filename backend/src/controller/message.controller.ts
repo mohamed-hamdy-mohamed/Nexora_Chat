@@ -13,6 +13,7 @@ import {
   createAudioUploadSignature,
   createImageUploadSignature,
 } from "../services/upload.service.js";
+import { forwardMessage } from "../services/forward.service.js";
 
 // POST /api/conversations/:id/messages
 export const postMessage = async (
@@ -23,9 +24,19 @@ export const postMessage = async (
   try {
     const conversationId = req.params.id as string;
     const currentUserId = req.user!.id;
-    const payload: SendMessagePayload = req.body;
 
-    const message = await sendMessage(conversationId, currentUserId, payload);
+    const { type = "text", text, audio, image, replyToId } = req.body;
+
+    const payload: SendMessagePayload = {
+      type,
+      text,
+      audio,
+      image,
+    };
+
+    const message = await sendMessage(conversationId, currentUserId, payload, {
+      replyToId,
+    });
     void emitToConversation(conversationId, "newMessage", message);
     res.status(201).json({ message });
   } catch (error) {
@@ -174,6 +185,39 @@ export const removeMessage = async (
     }
 
     res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const forwardMessageToConversations = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const conversationId = req.params.id as string;
+  const userId = req.user!.id;
+  const messageId = req.params.messageId as string;
+  const targetConversationIds = req.body.targetConversationIds as string[];
+
+  try {
+    const results = await forwardMessage(
+      conversationId,
+      userId,
+      messageId,
+      targetConversationIds,
+    );
+
+    for (const result of results) {
+      if (result.message) {
+        void emitToConversation(
+          result.conversationId,
+          "newMessage",
+          result.message,
+        );
+      }
+    }
+    res.status(200).json({ results });
   } catch (error) {
     next(error);
   }

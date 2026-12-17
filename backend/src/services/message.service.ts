@@ -1,10 +1,17 @@
 import {
+  IMessage,
   MessageItem,
   MessageLike,
+  MessageReply,
   SendMessagePayload,
+  SendOptions,
 } from "../types/message.js";
-import { assertMember, getMemberShipAnyStatus } from "../utils/memberShip.js";
-import mongoose from "mongoose";
+import {
+  assertCanReplyTo,
+  assertMember,
+  getMemberShipAnyStatus,
+} from "../utils/memberShip.js";
+import mongoose, { HydratedDocument, Types } from "mongoose";
 import Conversation from "../models/conversation.model.js";
 import Message from "../models/message.model.js";
 import HttpError from "../utils/httpError.js";
@@ -13,10 +20,14 @@ import { assertValidAudio } from "../utils/assert-audio.js";
 import { assertValidImage } from "../utils/assert-image.js";
 import { destroyAsset } from "./upload.service.js";
 import { unhideConversation } from "./conversation.service.js";
+import { loadReplies } from "../utils/load-reply.js";
 
 const DEFAULT_LIMIT = 30;
 
-export const toMessageItem = (message: MessageLike): MessageItem => {
+export const toMessageItem = (
+  message: MessageLike,
+  replies?: Map<string, MessageReply>,
+): MessageItem => {
   const deleted = Boolean(message.deletedAt);
   return {
     id: message._id.toString(),
@@ -37,6 +48,11 @@ export const toMessageItem = (message: MessageLike): MessageItem => {
 
     editedAt: message.editedAt?.toISOString(),
     deleted,
+    replyTo: message.replyTo
+      ? (replies?.get(message.replyTo.toString()) ?? null)
+      : null,
+
+    forwarded: Boolean(message.forwarded),
     createdAt: message.createdAt.toISOString(),
   };
 };
@@ -46,35 +62,50 @@ export const sendMessage = async (
   conversationId: string,
   senderId: string,
   payload: SendMessagePayload,
+  options: SendOptions = {},
 ): Promise<MessageItem> => {
   await assertMember(conversationId, senderId);
-  if (payload.type === "audio") {
-    assertValidAudio(conversationId, payload.audio);
-  }
 
-  if (payload.type === "image") {
-    assertValidImage(conversationId, payload.image);
-  }
+  if (options.replyToId)
+    await assertCanReplyTo(conversationId, options.replyToId);
+  if (payload.type === "audio") assertValidAudio(conversationId, payload.audio);
+  if (payload.type === "image") assertValidImage(conversationId, payload.image);
 
   const session = await mongoose.startSession();
 
   try {
-    let message;
+    // the "as" keeps the type: TypeScript cannot see assignments made inside the callback
+    let message = undefined as HydratedDocument<IMessage> | undefined;
+
     await session.withTransaction(async () => {
       const [created] = await Message.create(
-        [{ conversationId, senderId, ...payload }],
+        [
+          {
+            ...payload,
+            conversationId, // server-owned fields come LAST so the client can never override them
+            senderId,
+            replyTo: options.replyToId,
+            forwarded: options.forwarded || undefined,
+          },
+        ],
         { session },
       );
+
       await Conversation.updateOne(
         { _id: conversationId },
         { lastMessage: created._id, lastMessageAt: created.createdAt },
         { session },
       );
-      await unhideConversation(conversationId);
+
       message = created;
     });
 
-    return toMessageItem(message!);
+    // outside the transaction: it only brings a hidden chat back to the members who hid it
+    await unhideConversation(conversationId);
+
+    const sent = message!;
+    const replies = await loadReplies([sent]);
+    return toMessageItem(sent, replies);
   } finally {
     await session.endSession();
   }
@@ -121,8 +152,10 @@ export const listMessages = async (
   const page = hasMore ? found.slice(0, limit) : found;
   const oldest = page[page.length - 1];
 
+  const replies = await loadReplies(page, senderId);
+
   return {
-    messages: [...page].reverse().map(toMessageItem),
+    messages: [...page].reverse().map((m) => toMessageItem(m, replies)),
     nextCursor: hasMore && oldest ? oldest._id.toString() : null,
   };
 };
@@ -186,7 +219,8 @@ export const editMessage = async (
   message.text = text;
   message.editedAt = new Date();
   await message.save();
-  return toMessageItem(message);
+  const replies = await loadReplies([message]);
+  return toMessageItem(message, replies);
 };
 
 // Delete Message
