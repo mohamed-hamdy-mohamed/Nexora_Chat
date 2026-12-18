@@ -79,3 +79,9 @@ export const emitToUser = (userId: string, event: string, payload: unknown) => {
     console.error(`Could not emit ${event}:`, error.message);
   }
 };
+
+// True when at least one open tab of the user is on screen right now.
+export const isUserViewing = async (userId: string) => {
+  const sockets = await getIO().in(userRoom(userId)).fetchSockets();
+  return sockets.some((socket) => socket.data.visible === true);
+};

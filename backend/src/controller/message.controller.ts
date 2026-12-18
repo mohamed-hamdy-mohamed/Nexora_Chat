@@ -14,6 +14,7 @@ import {
   createImageUploadSignature,
 } from "../services/upload.service.js";
 import { forwardMessage } from "../services/forward.service.js";
+import { notifyNewMessage } from "../services/notification.service.js";
 
 // POST /api/conversations/:id/messages
 export const postMessage = async (
@@ -38,6 +39,7 @@ export const postMessage = async (
       replyToId,
     });
     void emitToConversation(conversationId, "newMessage", message);
+    void notifyNewMessage(conversationId, message);
     res.status(201).json({ message });
   } catch (error) {
     next(error);
@@ -143,6 +145,7 @@ export const patchMessage = async (
     const message = await editMessage(conversationId, userId, messageId, text);
     if (message)
       void emitToConversation(conversationId, "message:updated", message);
+
     res.status(200).json({ message });
   } catch (error) {
     next(error);
@@ -215,8 +218,10 @@ export const forwardMessageToConversations = async (
           "newMessage",
           result.message,
         );
+        void notifyNewMessage(result.conversationId, result.message);
       }
     }
+
     res.status(200).json({ results });
   } catch (error) {
     next(error);

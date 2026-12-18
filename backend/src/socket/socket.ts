@@ -41,6 +41,15 @@ export const initSocket = (httpServer: HttpServer) => {
 
   socketServer.on("connection", (socket) => {
     const userId: string = socket.data.userId;
+
+    // App Visibility
+
+    socket.data.visible = false;
+
+    socket.on("app:visibility", (visible: unknown) => {
+      socket.data.visible = visible === true;
+    });
+
     void socket.join(userRoom(userId));
 
     if (userConnected(userId)) {

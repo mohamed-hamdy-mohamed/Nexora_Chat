@@ -19,5 +19,10 @@ export const env = {
   TURN_USERNAME: required("TURN_USERNAME"),
   TURN_CREDENTIAL: required("TURN_CREDENTIAL"),
   ICE_SERVERS_URL: required("ICE_SERVERS_URL"),
+
+  VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY ?? "",
+  VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY ?? "",
+  VAPID_SUBJECT: process.env.VAPID_SUBJECT ?? "mailto:admin@example.com",
+
   isProd: process.env.NODE_ENV === "production",
 };
