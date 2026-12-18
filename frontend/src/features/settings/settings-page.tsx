@@ -1,6 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router";
 import { paths } from "@/app/constants";
+import { NotificationsSettingsSection } from "@/features/notifications/notifications-settings";
 import { Button, Separator } from "@/shared/components";
 import { PasswordForm } from "./password-form";
 import { ProfileForm } from "./profile-form";
@@ -31,6 +32,8 @@ export function SettingsPage() {
           <ProfileForm />
           <Separator />
           <PasswordForm />
+          <Separator />
+          <NotificationsSettingsSection />
         </div>
       </div>
     </section>

@@ -8,6 +8,7 @@ import {
 } from "../../lib/conversation-cache";
 import { addMessageToCache } from "../../lib/message-cache";
 import type { RealtimeContext } from "../register-handlers";
+import { playNotificationPing } from "@/features/notifications/use-push-notifications";
 
 export function createNewMessageHandler({
   queryClient,
@@ -46,6 +47,15 @@ export function createNewMessageHandler({
       message.conversationId !== activeId
     ) {
       incrementUnread(queryClient, message.conversationId);
+    }
+
+    if (
+      message.type !== "system" &&
+      message.senderId !== userId &&
+      (document.visibilityState !== "visible" ||
+        message.conversationId !== activeId)
+    ) {
+      playNotificationPing();
     }
   };
 }

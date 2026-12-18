@@ -34,6 +34,14 @@ export function registerRealtimeHandlers(
   context: RealtimeContext,
 ) {
   bindCallSocket(socket);
+  const emitVisibility = () => {
+    socket.emit("app:visibility", document.visibilityState === "visible");
+  };
+  const reconnect = createReconnectHandler(context);
+  const handleConnect = () => {
+    emitVisibility();
+    reconnect();
+  };
   const conversationChanged = ({
     conversationId,
   }: {
@@ -51,7 +59,7 @@ export function registerRealtimeHandlers(
     });
   };
   const handlers = {
-    connect: createReconnectHandler(context),
+    connect: handleConnect,
     newMessage: createNewMessageHandler(context),
     "message:updated": createMessageUpdatedHandler(context),
     "message:deleted": createMessageDeletedHandler(context),
@@ -75,6 +83,9 @@ export function registerRealtimeHandlers(
   for (const event of events) {
     socket.on(event, handlers[event]);
   }
+  window.addEventListener("visibilitychange", emitVisibility);
+  window.addEventListener("focus", emitVisibility);
+  window.addEventListener("blur", emitVisibility);
 
   return () => {
     for (const event of events) {
@@ -82,5 +93,8 @@ export function registerRealtimeHandlers(
     }
     unbindCallSocket(socket);
     releaseCallLocally();
+    window.removeEventListener("visibilitychange", emitVisibility);
+    window.removeEventListener("focus", emitVisibility);
+    window.removeEventListener("blur", emitVisibility);
   };
 }
