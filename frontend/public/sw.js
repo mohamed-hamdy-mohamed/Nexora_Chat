@@ -5,7 +5,6 @@ self.addEventListener("activate", (event) =>
 );
 
 const APP_ICON = new URL("/icons/icon-192.png", self.location.origin).href;
-const APP_BADGE = new URL("/icons/badge-72.png", self.location.origin).href;
 
 // One chain per conversation so two arrivals can't close each other's banners.
 const showQueues = new Map();
@@ -37,7 +36,19 @@ function parsePushData(event) {
   }
 }
 
-// Title stays the app name. The sender is its own line, then the message.
+// Apple draws the installed app name itself ("from Nexora"). Repeating
+// Nexora in the title duplicates it. Chrome on Mac replaces an empty title
+// with the site address, so only WebKit leaves the title blank. The sender
+// and message stay in the body.
+function notificationTitle() {
+  const ua = self.navigator?.userAgent ?? "";
+  const iOS = /iPhone|iPad|iPod/.test(ua);
+  const macWebKit =
+    /Macintosh|Mac OS X/.test(ua) &&
+    !/Chrome|Chromium|Edg\/|OPR\/|Firefox/.test(ua);
+  return iOS || macWebKit ? "" : "Nexora";
+}
+
 function notificationBody(data) {
   const sender = textOf(data.senderName);
   if (typeof data.message === "string") {
@@ -72,7 +83,7 @@ function notificationOptions(data, tag, timestamp) {
   return {
     body: notificationBody(data),
     icon: APP_ICON,
-    badge: APP_BADGE,
+    badge: APP_ICON,
     tag,
     renotify: true,
     timestamp,
@@ -118,7 +129,7 @@ async function presentNotification(data) {
     : groupTag;
 
   await self.registration.showNotification(
-    "Nexora",
+    notificationTitle(),
     notificationOptions(data, tag, timestamp),
   );
 
