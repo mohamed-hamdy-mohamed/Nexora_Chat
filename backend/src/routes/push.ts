@@ -23,3 +23,5 @@ router.delete(
   authValidate,
   unsubscribe,
 );
+
+export default router;

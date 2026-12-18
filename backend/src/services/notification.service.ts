@@ -44,7 +44,7 @@ export const notifyNewMessage = async (
       title: isGroup ? (conversation.name ?? "Group") : senderName,
       body: isGroup ? `${senderName}: ${bodyOf(message)}` : bodyOf(message),
       conversationId,
-      url: `/chat/${conversationId}`,
+      url: `/conversations/${encodeURIComponent(conversationId)}`,
       tag: conversationId,
     };
 

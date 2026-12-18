@@ -1,12 +1,9 @@
-import { createRequire } from "node:module";
+import * as webpush from "web-push";
 import { env } from "../config/env.js";
 import PushSubscription from "../models/push-subscription.js";
 import { BrowserSubscription, PushPayload } from "../types/push.js";
 
-const require = createRequire(import.meta.url);
-const webpush = require("web-push") as typeof import("web-push");
-
-const pushEnabled = Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY);
+const pushEnabled = Boolean(env.VAPID_PRIVATE_KEY && env.VAPID_PUBLIC_KEY);
 if (pushEnabled) {
   webpush.setVapidDetails(
     env.VAPID_SUBJECT,
@@ -14,6 +11,7 @@ if (pushEnabled) {
     env.VAPID_PRIVATE_KEY,
   );
 }
+
 // One browser = one subscription. If the same browser signs in as another user, it moves to him.
 export const saveSubscription = (
   userId: string,
@@ -29,27 +27,24 @@ export const saveSubscription = (
 export const removeSubscription = (userId: string, endpoint: string) =>
   PushSubscription.deleteOne({ userId, endpoint });
 
+// Sends the notification to every device of the user. Dead subscriptions are deleted.
 export const sendPushToUser = async (userId: string, payload: PushPayload) => {
   if (!pushEnabled) return;
+
   const subscriptions = await PushSubscription.find({ userId }).lean();
 
   await Promise.all(
     subscriptions.map(async (subscription) => {
-      const keys = subscription.keys;
-      if (!keys) return;
+      if (!subscription.keys) return;
 
       try {
         await webpush.sendNotification(
-          {
-            endpoint: subscription.endpoint,
-            keys,
-          },
+          { endpoint: subscription.endpoint, keys: subscription.keys },
           JSON.stringify(payload),
-          {
-            TTL: 60 * 60,
-          },
+          { TTL: 60 * 60 },
         );
       } catch (error: any) {
+        // the browser says this subscription is gone: forget it
         if (error.statusCode === 404 || error.statusCode === 410) {
           await PushSubscription.deleteOne({ _id: subscription._id });
         } else {
