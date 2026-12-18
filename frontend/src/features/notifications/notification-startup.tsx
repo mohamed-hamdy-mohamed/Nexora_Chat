@@ -1,6 +1,11 @@
 import { useEffect, useState, type MouseEventHandler } from "react";
 import { useNavigate } from "react-router";
 import { useMe } from "@/features/auth";
+import {
+  acceptCall,
+  handleCallIncoming,
+  rejectCall,
+} from "@/features/calls/call-controller";
 import { useConversations } from "@/features/chat/hooks/use-conversations";
 import { chatPaths } from "@/features/chat/paths";
 import { Button } from "@/shared/components";
@@ -68,13 +73,26 @@ export function NotificationStartup() {
 
     const handleMessage = (event: MessageEvent) => {
       const data = event.data as
-        | { type?: unknown; conversationId?: unknown }
+        | {
+            type?: unknown;
+            conversationId?: unknown;
+            action?: unknown;
+            call?: unknown;
+          }
         | undefined;
       if (
         data?.type === "open-conversation" &&
         typeof data.conversationId === "string"
       ) {
         void navigate(chatPaths.conversation(data.conversationId));
+      }
+      if (
+        data?.type === "call-action" &&
+        (data.action === "accept" || data.action === "reject")
+      ) {
+        handleCallIncoming(data.call);
+        if (data.action === "accept") void acceptCall();
+        else rejectCall();
       }
     };
 

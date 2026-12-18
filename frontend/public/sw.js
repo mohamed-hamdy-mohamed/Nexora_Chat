@@ -80,18 +80,28 @@ function notificationTimestamp(data) {
 // iOS shows the installed app icon on the left and ignores this image.
 // Other systems use it as the notification image.
 function notificationOptions(data, tag, timestamp) {
-  return {
+  const options = {
     body: notificationBody(data),
     icon: APP_ICON,
-    badge: APP_ICON,
     tag,
     renotify: true,
     timestamp,
     data: {
       url: textOf(data.url) || "/",
       conversationId: textOf(data.conversationId),
+      call: data.call,
     },
   };
+
+  if (data.kind === "call" && data.call) {
+    options.actions = [
+      { action: "accept", title: "Accept" },
+      { action: "reject", title: "Reject" },
+    ];
+    options.requireInteraction = true;
+  }
+
+  return options;
 }
 
 function isApplePlatform() {
@@ -176,6 +186,10 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const { url, conversationId } = event.notification.data ?? {};
+  const callAction =
+    event.action === "accept" || event.action === "reject"
+      ? event.action
+      : undefined;
 
   event.waitUntil(
     (async () => {
@@ -187,10 +201,25 @@ self.addEventListener("notificationclick", (event) => {
 
       if (existing) {
         await existing.focus();
-        existing.postMessage({ type: "open-conversation", conversationId });
+        existing.postMessage(
+          callAction
+            ? {
+                type: "call-action",
+                action: callAction,
+                call: event.notification.data?.call,
+              }
+            : { type: "open-conversation", conversationId },
+        );
         return;
       }
-      await self.clients.openWindow(url ?? "/");
+      const opened = await self.clients.openWindow(url ?? "/");
+      if (opened && callAction) {
+        opened.postMessage({
+          type: "call-action",
+          action: callAction,
+          call: event.notification.data?.call,
+        });
+      }
     })(),
   );
 });
