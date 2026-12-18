@@ -48,7 +48,7 @@ function senderTitle(value) {
 function notificationTitle(data) {
   const sender = senderTitle(data.senderName);
 
-  if (isIOS()) return sender ? `From ${sender}` : "Nexora";
+  if (isIOS()) return sender || "Nexora";
 
   const ua = self.navigator?.userAgent ?? "";
   const macWebKit =
@@ -95,7 +95,6 @@ function notificationOptions(data, tag, timestamp) {
   const options = {
     body: notificationBody(data),
     icon: APP_ICON,
-    badge: APP_ICON,
     tag,
     renotify: true,
     timestamp,
