@@ -5,6 +5,7 @@ self.addEventListener("activate", (event) =>
 );
 
 const APP_ICON = new URL("/icons/icon-192.png", self.location.origin).href;
+const APP_BADGE = new URL("/icons/badge-72.png", self.location.origin).href;
 
 // One chain per conversation so two arrivals can't close each other's banners.
 const showQueues = new Map();
@@ -36,23 +37,33 @@ function parsePushData(event) {
   }
 }
 
-// Apple draws the installed app name itself ("from Nexora"). Repeating
-// Nexora in the title duplicates it. Chrome on Mac replaces an empty title
-// with the site address, so only WebKit leaves the title blank. The sender
-// and message stay in the body.
-function notificationTitle() {
+function isIOS() {
   const ua = self.navigator?.userAgent ?? "";
-  const iOS = /iPhone|iPad|iPod/.test(ua);
+  return /iPhone|iPad|iPod/.test(ua);
+}
+
+function senderTitle(value) {
+  return textOf(value).replace(/\b[a-z]/g, (letter) =>
+    letter.toUpperCase(),
+  );
+}
+
+function notificationTitle(data) {
+  const sender = senderTitle(data.senderName);
+  if (isIOS()) return sender ? `From ${sender}` : "";
+
+  const ua = self.navigator?.userAgent ?? "";
   const macWebKit =
     /Macintosh|Mac OS X/.test(ua) &&
     !/Chrome|Chromium|Edg\/|OPR\/|Firefox/.test(ua);
-  return iOS || macWebKit ? "" : "Nexora";
+  return macWebKit ? "" : "Nexora";
 }
 
 function notificationBody(data) {
   const sender = textOf(data.senderName);
   if (typeof data.message === "string") {
     const content = data.message.trim();
+    if (isIOS()) return content;
     if (sender && content) return `${sender}\n${content}`;
     return sender || content;
   }
@@ -83,6 +94,7 @@ function notificationOptions(data, tag, timestamp) {
   const options = {
     body: notificationBody(data),
     icon: APP_ICON,
+    badge: APP_BADGE,
     tag,
     renotify: true,
     timestamp,
@@ -139,7 +151,7 @@ async function presentNotification(data) {
     : groupTag;
 
   await self.registration.showNotification(
-    notificationTitle(),
+    notificationTitle(data),
     notificationOptions(data, tag, timestamp),
   );
 
