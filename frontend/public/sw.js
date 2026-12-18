@@ -43,35 +43,35 @@ function isIOS() {
 }
 
 function senderTitle(value) {
-  return textOf(value).replace(/\b[a-z]/g, (letter) =>
-    letter.toUpperCase(),
-  );
+  return textOf(value).replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
 }
-
 function notificationTitle(data) {
   const sender = senderTitle(data.senderName);
-  if (isIOS()) return sender ? `From ${sender}` : "";
+
+  if (isIOS()) return sender ? `From ${sender}` : "Nexora";
 
   const ua = self.navigator?.userAgent ?? "";
   const macWebKit =
     /Macintosh|Mac OS X/.test(ua) &&
     !/Chrome|Chromium|Edg\/|OPR\/|Firefox/.test(ua);
-  return macWebKit ? "" : "Nexora";
-}
 
+  return macWebKit ? (sender ? `From ${sender}` : "Nexora") : "Nexora";
+}
 function notificationBody(data) {
-  const sender = textOf(data.senderName);
-  if (typeof data.message === "string") {
-    const content = data.message.trim();
-    if (isIOS()) return content;
-    if (sender && content) return `${sender}\n${content}`;
-    return sender || content;
+  const sender = senderTitle(data.senderName);
+  const message = textOf(data.message);
+
+  if (message) {
+    if (isIOS()) return message;
+
+    return sender ? `${sender}\n${message}` : message;
   }
 
   const legacyBody = textOf(data.body);
   const legacyTitle = textOf(data.title);
-  if (!legacyBody)
-    return legacyTitle && legacyTitle !== "Nexora" ? legacyTitle : "";
+
+  if (!legacyBody) return "";
+
   if (
     !legacyTitle ||
     legacyTitle === "Nexora" ||
@@ -80,6 +80,7 @@ function notificationBody(data) {
   ) {
     return legacyBody;
   }
+
   return `${legacyTitle}\n${legacyBody}`;
 }
 
@@ -94,7 +95,7 @@ function notificationOptions(data, tag, timestamp) {
   const options = {
     body: notificationBody(data),
     icon: APP_ICON,
-    badge: APP_BADGE,
+    badge: APP_ICON,
     tag,
     renotify: true,
     timestamp,
