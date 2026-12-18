@@ -48,7 +48,8 @@ function notificationBody(data) {
 
   const legacyBody = textOf(data.body);
   const legacyTitle = textOf(data.title);
-  if (!legacyBody) return legacyTitle && legacyTitle !== "Nexora" ? legacyTitle : "";
+  if (!legacyBody)
+    return legacyTitle && legacyTitle !== "Nexora" ? legacyTitle : "";
   if (
     !legacyTitle ||
     legacyTitle === "Nexora" ||
