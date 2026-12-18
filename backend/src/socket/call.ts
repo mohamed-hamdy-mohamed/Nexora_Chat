@@ -15,6 +15,7 @@ import {
   releaseCall,
 } from "../services/call.service.js";
 import { isOnline } from "../services/presence.service.js";
+import { sendPushToUser } from "../services/push.service.js";
 import { getMemberShip } from "../utils/memberShip.js";
 import { emitToConversation, emitToUser } from "./emit.js";
 import { getIO, userRoom } from "./io.js";
@@ -137,7 +138,7 @@ export const registerCallHandlers = (socket: Socket) => {
       const caller = await User.findById(userId)
         .select("username avatarUrl")
         .lean();
-      emitToUser(calleeId, "call:incoming", {
+      const incoming = {
         callId: call.id,
         conversationId,
         video,
@@ -146,6 +147,19 @@ export const registerCallHandlers = (socket: Socket) => {
           username: caller?.username ?? "Someone",
           avatarUrl: caller?.avatarUrl ?? null,
         },
+      };
+      emitToUser(calleeId, "call:incoming", incoming);
+      void sendPushToUser(calleeId, {
+        title: "Nexora",
+        senderName: incoming.from.username,
+        message: video ? "Incoming video call" : "Incoming voice call",
+        body: incoming.from.username,
+        timestamp: Date.now(),
+        conversationId,
+        url: `/conversations/${encodeURIComponent(conversationId)}`,
+        tag: `call:${call.id}`,
+        kind: "call",
+        call: incoming,
       });
       answer(ack, { ok: true, callId: call.id });
     } catch (error: any) {

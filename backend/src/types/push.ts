@@ -8,6 +8,17 @@ export type PushPayload = {
   conversationId: string;
   url: string;
   tag: string;
+  kind?: "call";
+  call?: {
+    callId: string;
+    conversationId: string;
+    video: boolean;
+    from: {
+      id: string;
+      username: string;
+      avatarUrl: string | null;
+    };
+  };
 };
 export type BrowserSubscription = {
   endpoint: string;
