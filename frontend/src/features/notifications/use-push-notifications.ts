@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { useMe } from "@/features/auth";
 import {
   deletePushSubscription,
@@ -8,6 +8,7 @@ import {
 } from "./api";
 
 const NOTIFICATION_SOUND_KEY = "nexora-notification-sound";
+const PUSH_DISABLED_KEY = "nexora-push-disabled";
 
 let registrationPromise: Promise<ServiceWorkerRegistration> | null = null;
 
@@ -94,14 +95,38 @@ export async function disablePushNotifications(): Promise<void> {
   const subscription = await registration.pushManager.getSubscription();
   if (!subscription) return;
 
-  await deletePushSubscription(subscription.endpoint);
-  await subscription.unsubscribe();
+  try {
+    await deletePushSubscription(subscription.endpoint);
+  } finally {
+    await subscription.unsubscribe();
+  }
 }
 
 function errorMessage(error: unknown): string {
   return error instanceof Error
     ? error.message
     : "Unable to update notification settings.";
+}
+
+function isPushDisabledByUser(): boolean {
+  try {
+    return localStorage.getItem(PUSH_DISABLED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function setPushDisabledByUser(disabled: boolean): void {
+  try {
+    if (disabled) localStorage.setItem(PUSH_DISABLED_KEY, "1");
+    else localStorage.removeItem(PUSH_DISABLED_KEY);
+  } catch {
+    // Storage can be blocked; the subscription itself still changes.
+  }
+}
+
+export function clearPushDisabledPreference(): void {
+  setPushDisabledByUser(false);
 }
 
 function readNotificationSound(): boolean {
@@ -153,76 +178,164 @@ export function playNotificationPing(): void {
   }
 }
 
+type PushSnapshot = {
+  permission: NotificationPermission;
+  isSubscribed: boolean;
+  isBusy: boolean;
+  error: string | null;
+};
+
+const pushListeners = new Set<() => void>();
+const pushNotSynced = Symbol("push-not-synced");
+
+let pushSnapshot: PushSnapshot = {
+  permission:
+    typeof window !== "undefined" && isPushSupported()
+      ? Notification.permission
+      : "default",
+  isSubscribed: false,
+  isBusy: false,
+  error: null,
+};
+let pushSyncGeneration = 0;
+let pushUserAction = 0;
+let syncedUserId: string | typeof pushNotSynced = pushNotSynced;
+let pushSyncPromise: Promise<void> | null = null;
+
+function emitPushState(patch: Partial<PushSnapshot>) {
+  pushSnapshot = { ...pushSnapshot, ...patch };
+  for (const listener of pushListeners) listener();
+}
+
+function subscribePushState(listener: () => void) {
+  pushListeners.add(listener);
+  return () => {
+    pushListeners.delete(listener);
+  };
+}
+
+function getPushSnapshot() {
+  return pushSnapshot;
+}
+
+async function syncPushSubscription(
+  userId: string | undefined,
+  generation: number,
+  actionAtStart: number,
+) {
+  if (!isPushSupported()) return;
+  if (generation !== pushSyncGeneration || pushUserAction !== actionAtStart) {
+    return;
+  }
+
+  emitPushState({ permission: Notification.permission });
+  const registration = await getPushRegistration();
+  if (generation !== pushSyncGeneration || pushUserAction !== actionAtStart) {
+    return;
+  }
+
+  const subscription = await registration.pushManager.getSubscription();
+  if (generation !== pushSyncGeneration || pushUserAction !== actionAtStart) {
+    return;
+  }
+
+  emitPushState({
+    permission: Notification.permission,
+    isSubscribed: Boolean(subscription),
+  });
+
+  if (
+    userId &&
+    Notification.permission === "granted" &&
+    !subscription &&
+    !isPushDisabledByUser()
+  ) {
+    await ensurePushSubscription(registration);
+    if (generation !== pushSyncGeneration || pushUserAction !== actionAtStart) {
+      return;
+    }
+    emitPushState({ isSubscribed: true });
+  }
+}
+
+function syncPushState(userId: string | undefined) {
+  const key = userId ?? "";
+  if (syncedUserId === key && pushSyncPromise) return pushSyncPromise;
+
+  const generation = ++pushSyncGeneration;
+  const actionAtStart = pushUserAction;
+  syncedUserId = key;
+  const promise = syncPushSubscription(userId, generation, actionAtStart).then(
+    () => undefined,
+    (error: unknown) => {
+      if (generation !== pushSyncGeneration) return;
+      syncedUserId = pushNotSynced;
+      emitPushState({ error: errorMessage(error) });
+    },
+  );
+  pushSyncPromise = promise;
+  return promise;
+}
+
 export function usePushNotifications() {
   const { data: me } = useMe();
   const supported = isPushSupported();
-  const [permission, setPermission] = useState<NotificationPermission>(
-    supported ? Notification.permission : "default",
+  const { permission, isSubscribed, isBusy, error } = useSyncExternalStore(
+    subscribePushState,
+    getPushSnapshot,
+    getPushSnapshot,
   );
-  const [isSubscribed, setIsSubscribed] = useState(false);
-  const [isBusy, setIsBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!supported) return;
-
-    let cancelled = false;
-    setPermission(Notification.permission);
-    void getPushRegistration()
-      .then(async (registration) => {
-        const subscription = await registration.pushManager.getSubscription();
-        if (cancelled) return;
-
-        setIsSubscribed(Boolean(subscription));
-        if (me?.id && Notification.permission === "granted" && !subscription) {
-          await ensurePushSubscription(registration);
-          if (!cancelled) setIsSubscribed(true);
-        }
-      })
-      .catch((caught) => {
-        if (!cancelled) setError(errorMessage(caught));
-      });
-
-    return () => {
-      cancelled = true;
-    };
+    void syncPushState(me?.id);
   }, [me?.id, supported]);
 
   const enable = useCallback(async () => {
     if (!supported) return;
 
-    setIsBusy(true);
-    setError(null);
+    pushUserAction += 1;
+    emitPushState({ isBusy: true, error: null });
     try {
       const nextPermission = await Notification.requestPermission();
-      setPermission(nextPermission);
+      emitPushState({ permission: nextPermission });
       if (nextPermission !== "granted") return;
 
+      setPushDisabledByUser(false);
       const registration = await getPushRegistration();
       await subscribeAndPost(registration);
-      setIsSubscribed(true);
+      emitPushState({ isSubscribed: true });
     } catch (caught) {
-      setError(errorMessage(caught));
+      emitPushState({ error: errorMessage(caught) });
     } finally {
-      setIsBusy(false);
+      emitPushState({ isBusy: false });
     }
   }, [supported]);
 
   const disable = useCallback(async () => {
-    setIsBusy(true);
-    setError(null);
+    pushUserAction += 1;
+    emitPushState({ isBusy: true, error: null });
+    setPushDisabledByUser(true);
     try {
       await disablePushNotifications();
-      setIsSubscribed(false);
+      emitPushState({ isSubscribed: false });
     } catch (caught) {
-      setError(errorMessage(caught));
+      emitPushState({ error: errorMessage(caught) });
+      try {
+        const registration = await getPushRegistration();
+        const subscription = await registration.pushManager.getSubscription();
+        emitPushState({ isSubscribed: Boolean(subscription) });
+        if (subscription) setPushDisabledByUser(false);
+      } catch {
+        // The error above is the one to show.
+      }
     } finally {
-      setIsBusy(false);
+      emitPushState({ isBusy: false });
     }
   }, []);
 
   const sendTestNotification = useCallback(async () => {
-    setError(null);
+    emitPushState({ error: null });
     try {
       const registration = await getPushRegistration();
       await registration.showNotification("Nexora", {
@@ -232,7 +345,7 @@ export function usePushNotifications() {
         tag: "nexora-test",
       });
     } catch (caught) {
-      setError(errorMessage(caught));
+      emitPushState({ error: errorMessage(caught) });
     }
   }, []);
 

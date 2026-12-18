@@ -83,12 +83,15 @@ export function NotificationStartup() {
   };
 
   const showBanner =
-    Boolean(me?.id) && push.permission === "default" && !bannerDismissed;
+    push.supported &&
+    Boolean(me?.id) &&
+    push.permission === "default" &&
+    !bannerDismissed;
 
   return showBanner ? (
     <aside
       role="status"
-      className="fixed inset-x-3 bottom-3 z-toast flex flex-col gap-3 rounded-xl border border-border bg-surface-elevated p-4 shadow-lg sm:left-auto sm:w-[22rem]"
+      className="fixed inset-x-3 bottom-3 z-[var(--z-toast)] flex flex-col gap-3 rounded-xl border border-border bg-surface-elevated p-4 shadow-lg sm:left-auto sm:w-[22rem]"
     >
       <p className="text-sm font-medium">
         Turn on notifications to know when you get a message

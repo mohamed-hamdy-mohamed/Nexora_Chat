@@ -86,6 +86,7 @@ export function registerRealtimeHandlers(
   window.addEventListener("visibilitychange", emitVisibility);
   window.addEventListener("focus", emitVisibility);
   window.addEventListener("blur", emitVisibility);
+  if (socket.connected) emitVisibility();
 
   return () => {
     for (const event of events) {

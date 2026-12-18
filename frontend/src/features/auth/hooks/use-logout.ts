@@ -3,7 +3,10 @@ import { useNavigate } from "react-router";
 import { paths } from "@/app/constants";
 import { clearUserQueries } from "@/app/query-client";
 import { resetChatSession } from "@/features/chat/realtime/reset-session";
-import { disablePushNotifications } from "@/features/notifications/use-push-notifications";
+import {
+  clearPushDisabledPreference,
+  disablePushNotifications,
+} from "@/features/notifications/use-push-notifications";
 import { disconnectSocket } from "@/shared/socket/socket";
 import { queryKeys } from "@/lib/query-keys";
 import { logout } from "../api";
@@ -14,7 +17,12 @@ export function useLogout() {
 
   return useMutation({
     mutationFn: async () => {
-      await disablePushNotifications();
+      clearPushDisabledPreference();
+      try {
+        await disablePushNotifications();
+      } catch {
+        // Signing out still finishes if this browser's push subscription is already gone.
+      }
       await logout();
     },
     onSuccess: () => {
