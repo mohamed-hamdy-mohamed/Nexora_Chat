@@ -149,24 +149,30 @@ export function playNotificationPing(): void {
   if (!isNotificationSoundEnabled()) return;
 
   const context = new AudioContext();
-  const oscillator = context.createOscillator();
-  const gain = context.createGain();
   const now = context.currentTime;
 
+  const oscillator = context.createOscillator();
+  const gain = context.createGain();
+
   oscillator.type = "sine";
-  oscillator.frequency.setValueAtTime(880, now);
+  oscillator.frequency.setValueAtTime(660, now);
+  oscillator.frequency.setValueAtTime(880, now + 0.13);
+
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(0.12, now + 0.01);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+  gain.gain.linearRampToValueAtTime(0.07, now + 0.015);
+  gain.gain.setValueAtTime(0.07, now + 0.13);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+
   oscillator.connect(gain);
   gain.connect(context.destination);
+
   oscillator.onended = () => {
     void context.close();
   };
 
   const start = () => {
     oscillator.start(now);
-    oscillator.stop(now + 0.15);
+    oscillator.stop(now + 0.3);
   };
 
   if (context.state === "suspended") {
@@ -334,21 +340,6 @@ export function usePushNotifications() {
     }
   }, []);
 
-  const sendTestNotification = useCallback(async () => {
-    emitPushState({ error: null });
-    try {
-      const registration = await getPushRegistration();
-      await registration.showNotification("Nexora", {
-        body: "This is a test notification.",
-        icon: "/icons/icon-192.png",
-        badge: "/icons/badge-72.png",
-        tag: "nexora-test",
-      });
-    } catch (caught) {
-      emitPushState({ error: errorMessage(caught) });
-    }
-  }, []);
-
   return {
     supported,
     permission,
@@ -357,6 +348,5 @@ export function usePushNotifications() {
     error,
     enable,
     disable,
-    sendTestNotification,
   };
 }

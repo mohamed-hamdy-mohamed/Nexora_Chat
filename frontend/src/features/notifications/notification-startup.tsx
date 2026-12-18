@@ -41,7 +41,7 @@ function updateInAppSignals(unreadCount: number): void {
 
 export function NotificationStartup() {
   const navigate = useNavigate();
-  const { data: me } = useMe();
+  const { data: me, isSuccess, isError } = useMe();
   const { data: conversations } = useConversations();
   const push = usePushNotifications();
   const [bannerDismissed, setBannerDismissed] = useState(
@@ -49,13 +49,19 @@ export function NotificationStartup() {
   );
 
   useEffect(() => {
-    const unreadCount =
-      conversations?.reduce(
-        (total, conversation) => total + conversation.unreadCount,
-        0,
-      ) ?? 0;
+    if (isError || (isSuccess && !me?.id)) {
+      updateInAppSignals(0);
+      return;
+    }
+    // Keep the current badge while the signed-in user's chats are still loading.
+    if (!me?.id || !conversations) return;
+
+    const unreadCount = conversations.reduce(
+      (total, conversation) => total + conversation.unreadCount,
+      0,
+    );
     updateInAppSignals(unreadCount);
-  }, [conversations]);
+  }, [conversations, isError, isSuccess, me?.id]);
 
   useEffect(() => {
     if (!push.supported) return;

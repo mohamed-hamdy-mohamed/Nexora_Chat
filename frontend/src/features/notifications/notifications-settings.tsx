@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Separator } from "@/shared/components";
+import { Button } from "@/shared/components";
 import {
   isNotificationSoundEnabled,
   setNotificationSound,
@@ -124,17 +124,6 @@ export function NotificationsSettingsSection() {
           {soundEnabled ? "On" : "Off"}
         </Button>
       </div>
-
-      <Separator />
-
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={!push.supported}
-        onClick={() => void push.sendTestNotification()}
-      >
-        Send a test notification
-      </Button>
 
       {(push.error || soundError) && (
         <p role="alert" className="text-sm text-destructive">
