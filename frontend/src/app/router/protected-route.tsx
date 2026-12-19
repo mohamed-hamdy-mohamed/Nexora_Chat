@@ -13,7 +13,12 @@ export function ProtectedRoute() {
 
   if (currentUser.isError) {
     return (
-      <AuthStatus label="Unable to check your session. Refresh and try again." />
+      <AuthStatus
+        label="Can't reach the server"
+        onRetry={() => {
+          void currentUser.refetch();
+        }}
+      />
     );
   }
 

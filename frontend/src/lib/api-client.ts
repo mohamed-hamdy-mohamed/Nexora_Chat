@@ -30,14 +30,64 @@ const NO_REFRESH_URLS = [
 let refreshPromise: Promise<void> | null = null;
 let onSessionExpired: (() => void) | undefined;
 
+const REFRESH_TIMEOUT_MS = 45_000;
+const REFRESH_RETRY_DELAYS_MS = [2_000, 6_000, 12_000];
+
 export const setSessionExpiredHandler = (handler: () => void) => {
   onSessionExpired = handler;
 };
 
+export function isRefreshInFlight(): boolean {
+  return refreshPromise !== null;
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+function isRetryableRefreshError(error: unknown): boolean {
+  if (!axios.isAxiosError(error)) {
+    return false;
+  }
+
+  if (!error.response) {
+    return true;
+  }
+
+  const status = error.response.status;
+  return status === 502 || status === 503 || status === 504;
+}
+
+function readRefreshStatus(error: unknown): number | undefined {
+  return axios.isAxiosError(error) ? error.response?.status : undefined;
+}
+
+async function postRefreshWithRetry(): Promise<void> {
+  let attempt = 0;
+
+  for (;;) {
+    try {
+      await apiClient.post("/auth/refresh", undefined, {
+        timeout: REFRESH_TIMEOUT_MS,
+      });
+      return;
+    } catch (error) {
+      const delay = REFRESH_RETRY_DELAYS_MS[attempt];
+      if (delay === undefined || !isRetryableRefreshError(error)) {
+        throw error;
+      }
+
+      attempt += 1;
+      await wait(delay);
+    }
+  }
+}
+
 // Single-flight: concurrent callers share ONE refresh request.
 export function refreshSession(): Promise<void> {
-  refreshPromise ??= apiClient
-    .post("/auth/refresh")
+  refreshPromise ??= postRefreshWithRetry()
     .then(() => undefined)
     .finally(() => {
       refreshPromise = null;
@@ -61,9 +111,14 @@ apiClient.interceptors.response.use(
     config._retry = true;
     try {
       await refreshSession();
-    } catch {
-      onSessionExpired?.();
-      throw error;
+    } catch (refreshError) {
+      const status = readRefreshStatus(refreshError);
+      if (status === 401 || status === 403) {
+        console.warn(status);
+        onSessionExpired?.();
+        throw error;
+      }
+      throw refreshError;
     }
     return apiClient(config);
   },

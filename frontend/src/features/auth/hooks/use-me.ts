@@ -10,5 +10,6 @@ export function useMe() {
     staleTime: Infinity,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,
+    refetchInterval: (query) => (query.state.status === "error" ? 5_000 : false),
   });
 }

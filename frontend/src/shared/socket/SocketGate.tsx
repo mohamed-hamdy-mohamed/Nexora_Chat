@@ -1,6 +1,9 @@
 import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useMe } from "@/features/auth";
 import { useRealtime } from "@/features/chat/realtime/use-realtime";
+import { isRefreshInFlight } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
 import { connectSocket, disconnectSocket } from "./socket";
 
 const maxUnauthorizedRetries = 3;
@@ -9,8 +12,36 @@ const unauthorizedRetryDelayMs = 2000;
 export function SocketGate() {
   const { data: me } = useMe();
   const userId = me?.id;
+  const queryClient = useQueryClient();
 
   useRealtime();
+
+  useEffect(() => {
+    const resume = () => {
+      if (isRefreshInFlight()) return;
+      void queryClient.refetchQueries(
+        { queryKey: queryKeys.me },
+        { cancelRefetch: false },
+      );
+      if (userId) {
+        connectSocket(userId);
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        resume();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pageshow", resume);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pageshow", resume);
+    };
+  }, [queryClient, userId]);
 
   useEffect(() => {
     if (!userId) {
