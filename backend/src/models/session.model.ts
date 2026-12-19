@@ -17,6 +17,9 @@ const sessionSchema = new Schema(
     // rotation happened. Used to tell overlapping tab refreshes from reuse.
     previousRefreshTokenHash: String,
     rotatedAt: Date,
+    // Set the first time the current refresh token is presented; cleared on
+    // every rotation. Previous-token replay is allowed only while this is unset.
+    currentTokenUsedAt: Date,
     userAgent: String,
     ip: String,
     expiresAt: { type: Date, required: true },

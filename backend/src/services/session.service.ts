@@ -1,4 +1,5 @@
 import { Types } from "mongoose";
+import jwt from "jsonwebtoken";
 import {
   hashToken,
   signAccessToken,
@@ -27,12 +28,30 @@ export const createSession = async (userId: string, meta: Meta) => {
   return { accessToken: signAccessToken(userId), refreshToken };
 };
 
-// Overlapping refreshes from other tabs present the token that just rotated.
-// Accept that token only inside this window. Later reuse still revokes every
-// session for the user.
-const REFRESH_REUSE_GRACE_MS = 10_000;
-
 const invalidSession = () => new HttpError(401, "Invalid session");
+
+const refreshExpiry = () => new Date(Date.now() + env.REFRESH_TTL_SEC * 1000);
+
+const sidFromToken = (token: string) => {
+  const decoded = jwt.decode(token);
+  if (decoded && typeof decoded === "object" && typeof decoded.sid === "string") {
+    return decoded.sid;
+  }
+  return undefined;
+};
+
+function rejectRefresh(
+  reason:
+    | "invalid_token"
+    | "expired"
+    | "session_not_found"
+    | "revoked"
+    | "reuse",
+  sid?: string,
+): never {
+  console.warn("[auth] refresh rejected:", reason, { sid });
+  throw invalidSession();
+}
 
 // Rotate Session
 export const rotateSession = async (oldToken: string, meta: Meta) => {
@@ -40,8 +59,11 @@ export const rotateSession = async (oldToken: string, meta: Meta) => {
 
   try {
     payload = verifyRefreshToken(oldToken);
-  } catch {
-    throw invalidSession();
+  } catch (error) {
+    const sid = sidFromToken(oldToken);
+    const expired =
+      error instanceof Error && error.name === "TokenExpiredError";
+    rejectRefresh(expired ? "expired" : "invalid_token", sid);
   }
 
   const previousHash = hashToken(oldToken);
@@ -53,6 +75,19 @@ export const rotateSession = async (oldToken: string, meta: Meta) => {
     issuedAt,
   );
 
+  // First presentation of the current token: record that it was used so a
+  // later previous-token replay is treated as reuse, not a lost response.
+  await Session.updateOne(
+    {
+      _id: payload.sid,
+      refreshTokenHash: previousHash,
+      revokedAt: { $exists: false },
+      expiresAt: { $gt: new Date() },
+      currentTokenUsedAt: { $exists: false },
+    },
+    { $set: { currentTokenUsedAt: new Date() } },
+  );
+
   const rotated = await Session.findOneAndUpdate(
     {
       _id: payload.sid,
@@ -61,10 +96,14 @@ export const rotateSession = async (oldToken: string, meta: Meta) => {
       expiresAt: { $gt: new Date() },
     },
     {
-      ...meta,
-      refreshTokenHash: hashToken(refreshToken),
-      previousRefreshTokenHash: previousHash,
-      rotatedAt: issuedAt,
+      $set: {
+        ...meta,
+        refreshTokenHash: hashToken(refreshToken),
+        previousRefreshTokenHash: previousHash,
+        rotatedAt: issuedAt,
+        expiresAt: refreshExpiry(),
+      },
+      $unset: { currentTokenUsedAt: 1 },
     },
   );
 
@@ -76,36 +115,41 @@ export const rotateSession = async (oldToken: string, meta: Meta) => {
   }
 
   const session = await Session.findById(payload.sid);
-  const rotatedAt = session?.rotatedAt;
-  const staleConcurrentRefresh =
-    session?.previousRefreshTokenHash === previousHash &&
-    rotatedAt instanceof Date &&
-    Date.now() - rotatedAt.getTime() <= REFRESH_REUSE_GRACE_MS;
+  if (!session) rejectRefresh("session_not_found", payload.sid);
+  if (session.revokedAt) rejectRefresh("revoked", payload.sid);
+  if (session.expiresAt.getTime() <= Date.now()) {
+    rejectRefresh("expired", payload.sid);
+  }
 
-  // Another request already rotated this token. Replay that result instead
-  // of treating the overlap as theft.
-  if (staleConcurrentRefresh && session && rotatedAt instanceof Date) {
+  const rotatedAt = session.rotatedAt;
+  const previousPresented = session.previousRefreshTokenHash === previousHash;
+  const currentUnused = !session.currentTokenUsedAt;
+
+  // Lost response or overlapping tab: previous token, current never presented.
+  // Re-mint the same token the missed rotation issued, however long ago.
+  if (previousPresented && currentUnused && rotatedAt instanceof Date) {
     const replay = signRotatedRefreshToken(
       payload.sub,
       payload.sid,
       previousHash,
       rotatedAt,
     );
-    const usable =
-      !session.revokedAt && session.expiresAt.getTime() > Date.now();
 
-    if (usable && hashToken(replay) === session.refreshTokenHash) {
+    if (hashToken(replay) === session.refreshTokenHash) {
       return {
         accessToken: signAccessToken(payload.sub),
         refreshToken: replay,
       };
     }
 
-    throw invalidSession();
+    rejectRefresh("invalid_token", payload.sid);
   }
 
-  await revokeAllSessions(payload.sub);
-  throw invalidSession();
+  await Session.updateOne(
+    { _id: payload.sid, revokedAt: { $exists: false } },
+    { revokedAt: new Date() },
+  );
+  rejectRefresh("reuse", payload.sid);
 };
 
 export const revokeSession = async (refreshToken: string) => {

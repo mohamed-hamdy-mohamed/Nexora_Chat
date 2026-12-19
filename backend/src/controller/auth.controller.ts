@@ -54,6 +54,7 @@ export const refresh = async (
   try {
     const token = req.cookies.refreshToken;
     if (!token) {
+      console.warn("[auth] refresh rejected:", "no_cookie", { sid: undefined });
       throw new HttpError(401, "Unauthorized");
     }
     const tokens = await rotateSession(token, getMeta(req));
