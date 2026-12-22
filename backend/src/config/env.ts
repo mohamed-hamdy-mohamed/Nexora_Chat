@@ -8,6 +8,7 @@ const required = (name: string): string => {
 };
 
 export const env = {
+  CLIENT_URL: required("CLIENT_URL"),
   ACCESS_SECRET: required("ACCESS_TOKEN_SECRET"),
   REFRESH_SECRET: required("REFRESH_TOKEN_SECRET"),
   SOCKET_SECRET: required("SOCKET_TOKEN_SECRET"),
@@ -20,9 +21,15 @@ export const env = {
   TURN_CREDENTIAL: required("TURN_CREDENTIAL"),
   ICE_SERVERS_URL: required("ICE_SERVERS_URL"),
 
+  BREVO_API_KEY: required("BREVO_API_KEY"),
+  EMAIL_FROM: process.env.EMAIL_FROM ?? "nexorachat0@gmail.com",
+
   VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY ?? "",
   VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY ?? "",
   VAPID_SUBJECT: process.env.VAPID_SUBJECT ?? "mailto:admin@example.com",
+
+  REQUIRE_EMAIL_VERIFICATION:
+    process.env.REQUIRE_EMAIL_VERIFICATION !== "false",
 
   isProd: process.env.NODE_ENV === "production",
 };

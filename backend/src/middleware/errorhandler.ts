@@ -16,9 +16,10 @@ export const errorHandler = (
   }
 
   if (err instanceof HttpError) {
-    const body = err.errors
-      ? { message: err.errors }
-      : { message: err.message };
+    const body = {
+      message: err.errors ?? err.message,
+      ...(err.code && { code: err.code }),
+    };
     return res.status(err.status).json(body);
   }
 

@@ -1,5 +1,13 @@
 import { Request, Response, NextFunction } from "express";
-import { authenticate, getMe, register } from "../services/auth.service.js";
+import {
+  authenticate,
+  changePassword,
+  getMe,
+  logMailError,
+  register,
+  requestResetPassword,
+  resetPasswordWithToken,
+} from "../services/auth.service.js";
 import { clearAuthCookies, setAuthCookies } from "../utils/cookies.js";
 import HttpError from "../utils/httpError.js";
 import {
@@ -7,7 +15,12 @@ import {
   revokeSession,
   rotateSession,
 } from "../services/session.service.js";
-import { signSocketToken } from "../utils/token.js";
+import { signSocketToken, verifyRefreshToken } from "../utils/token.js";
+import { sendWelcomeEmail } from "../services/email.service.js";
+import {
+  resendVerification,
+  verifyEmailWithToken,
+} from "../services/verification.service.js";
 
 const getMeta = (req: Request) => ({
   userAgent: req.get("user-agent"),
@@ -24,6 +37,9 @@ export const signup = async (
 
   try {
     const user = await register(username, email, password);
+
+    void sendWelcomeEmail(user).catch(logMailError);
+
     res.status(201).json({ message: "User created successfully.", user });
   } catch (error) {
     next(error);
@@ -120,14 +136,86 @@ export const forgetPassword = (
   res: Response,
   next: NextFunction,
 ) => {
-  res.status(201).json();
+  const email = req.body.email;
+
+  void requestResetPassword(email).catch(logMailError);
+  res.status(200).json({
+    message: "If an account exists for this email, a reset link is on its way.",
+  });
 };
 
 // Reset Password
-export const resetPassword = (
+export const resetPassword = async (
   req: Request,
   res: Response,
   next: NextFunction,
 ) => {
+  const token = req.body.token;
+  const password = req.body.password;
+
+  try {
+    await resetPasswordWithToken(token, password);
+    clearAuthCookies(res);
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+
   res.status(201).json();
+};
+
+// Update Password
+export const updatePassword = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  let keepSessionId: string | undefined;
+  const userId = req.user!.id as string;
+  const currentPassword = req.body.currentPassword;
+  const newPassword = req.body.newPassword;
+  const token = req.cookies.refreshToken;
+
+  try {
+    keepSessionId = await verifyRefreshToken(token).sid;
+  } catch (error) {}
+
+  try {
+    await changePassword(userId, currentPassword, newPassword, keepSessionId);
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Verify Email
+export const verifyEmail = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const token = req.body.token;
+
+  try {
+    await verifyEmailWithToken(token);
+    res.json({ message: "Email verified" });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resendVerificationEmail = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const email = req.body.email;
+  try {
+    await resendVerification(email);
+    res.json({
+      message: "If the account exists and is not verified, a new link was sent",
+    });
+  } catch (error) {
+    next(error);
+  }
 };

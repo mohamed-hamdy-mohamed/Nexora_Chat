@@ -2,7 +2,6 @@ import mongoose, { Types } from "mongoose";
 import Conversation from "../models/conversation.model.js";
 import User from "../models/user.model.js";
 import {
-  ConversationLike,
   ConversationListItem,
   ConversationMember,
   ConversationUser,
@@ -21,7 +20,8 @@ import { isOnline } from "./presence.service.js";
 import Message from "../models/message.model.js";
 import { MembershipStatus } from "../types/membership.js";
 import { announce } from "../utils/announce.js";
-import { MessageType, PreviewMessage } from "../types/message.js";
+import { PreviewMessage } from "../types/message.js";
+import { toListItem } from "../utils/to-list-item.js";
 
 // Members of a group, oldest first (the creator comes first).
 const getGroupMembers = async (
@@ -29,7 +29,6 @@ const getGroupMembers = async (
   ownerId: String,
 ): Promise<ConversationMember[]> => {
   // Get Conversation to Get the Owner
-
   const conversation = await Conversation.findById(conversationId)
     .select("createdBy")
     .lean();
@@ -78,30 +77,6 @@ const getGroupMembers = async (
       : [];
   });
 };
-
-type ListItemExtras = {
-  preview?: string | null;
-  membershipStatus?: MembershipStatus;
-  unreadCount?: number;
-};
-
-const toListItem = (
-  conversation: ConversationLike,
-  anotherUser: ConversationUser | null,
-  extras: ListItemExtras = {},
-): ConversationListItem => ({
-  id: conversation._id.toString(),
-  type: conversation.type,
-  name: conversation.name ?? null,
-  avatarUrl: conversation.avatarUrl ?? null,
-  anotherUser,
-  lastMessageAt: conversation.lastMessageAt?.toISOString() ?? null,
-  createdAt: conversation.createdAt.toISOString(),
-
-  lastMessagePreview: extras.preview ?? null,
-  memberShipStatus: extras.membershipStatus ?? "active",
-  unreadCount: extras.unreadCount ?? 0,
-});
 
 const LIST_LIMIT = 50;
 
@@ -188,7 +163,6 @@ export const startDirect = async (
 
 //********************************/
 
-// Get All Conversations Of Current User
 // Get All Conversations Of Current User
 export const listConversations = async (currentUserId: string) => {
   const PREVIEW_LENGTH = 80;

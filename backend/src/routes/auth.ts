@@ -7,15 +7,21 @@ import {
   logoutAll,
   me,
   refresh,
+  resendVerificationEmail,
   resetPassword,
   signup,
   socketToken,
+  updatePassword,
+  verifyEmail,
 } from "../controller/auth.controller.js";
 import {
+  changePasswordValidation,
   forgetPasswordValidation,
   loginValidation,
+  resendVerificationRules,
   resetPasswordValidation,
   signupValidation,
+  verifyEmailRules,
 } from "../validator/auth.js";
 import authValidate from "../middleware/validate.js";
 import isAuth from "../middleware/auth.middleware.js";
@@ -48,6 +54,21 @@ router.post(
   resetPasswordValidation,
   authValidate,
   resetPassword,
+);
+router.post(
+  "/changePassword",
+  isAuth,
+  changePasswordValidation,
+  authValidate,
+  updatePassword,
+);
+
+router.post("/verify-email", verifyEmailRules, authValidate, verifyEmail);
+router.post(
+  "/resend-verification",
+  resendVerificationRules,
+  authValidate,
+  resendVerificationEmail,
 );
 
 export default router;

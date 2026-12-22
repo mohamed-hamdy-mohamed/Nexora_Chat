@@ -8,6 +8,7 @@ export interface IUser {
   message?: string;
   role: UserRole;
   avatarUrl?: string;
+  emailVerified: boolean;
   createdAt: string;
   updatedAt: string;
 }

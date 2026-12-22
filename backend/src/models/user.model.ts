@@ -43,6 +43,7 @@ const userSchema = new Schema<IUser>(
     avatarUrl: {
       type: String,
     },
+    emailVerified: { type: Boolean, default: false },
   },
   { timestamps: true },
 );

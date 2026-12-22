@@ -34,7 +34,11 @@ const refreshExpiry = () => new Date(Date.now() + env.REFRESH_TTL_SEC * 1000);
 
 const sidFromToken = (token: string) => {
   const decoded = jwt.decode(token);
-  if (decoded && typeof decoded === "object" && typeof decoded.sid === "string") {
+  if (
+    decoded &&
+    typeof decoded === "object" &&
+    typeof decoded.sid === "string"
+  ) {
     return decoded.sid;
   }
   return undefined;
@@ -165,5 +169,15 @@ export const revokeSession = async (refreshToken: string) => {
 export const revokeAllSessions = (userId: string) =>
   Session.updateMany(
     { userId, revokedAt: { $exists: false } },
+    { revokedAt: new Date() },
+  );
+
+export const revokeOtherSessions = (userId: string, keepSessionId?: string) =>
+  Session.updateMany(
+    {
+      userId,
+      revokedAt: { $exists: false },
+      ...(keepSessionId ? { _id: { $ne: keepSessionId } } : {}),
+    },
     { revokedAt: new Date() },
   );

@@ -64,7 +64,49 @@ export const loginValidation = [
 export const forgetPasswordValidation = [emailRule()];
 
 export const resetPasswordValidation = [
-  body("token").isString().notEmpty().withMessage("Token is required."),
+  body("token")
+    .isString()
+    .withMessage("Token must be a string.")
+    .bail()
+    .isHexadecimal()
+    .withMessage("Invalid reset link.")
+    .bail()
+    .isLength({ min: 64, max: 64 })
+    .withMessage("Invalid reset link."),
   passwordRule(),
   confirmRule(),
+];
+
+export const changePasswordValidation = [
+  body("currentPassword")
+    .isString()
+    .withMessage("Current password must be a string.")
+    .bail()
+    .notEmpty()
+    .withMessage("Current password is required."),
+
+  body("newPassword")
+    .isString()
+    .withMessage("New password must be a string.")
+    .bail()
+    .isLength({ min: 8, max: 72 })
+    .withMessage("Password must be 8 to 72 characters long."),
+
+  body("confirmPassword")
+    .isString()
+    .withMessage("Confirm password must be a string.")
+    .bail()
+    .custom((value, { req }) => {
+      if (value !== req.body.newPassword) {
+        throw new Error("Passwords have to match!");
+      }
+      return true;
+    }),
+];
+
+export const verifyEmailRules = [
+  body("token").isString().isHexadecimal().isLength({ min: 64, max: 64 }),
+];
+export const resendVerificationRules = [
+  body("email").isEmail().normalizeEmail(),
 ];
