@@ -1,6 +1,7 @@
 import type { RouteObject } from "react-router"
 import { authRoutes } from "./auth"
 import { chatRoutes } from "./chat"
+import { settingsRoutes } from "./settings"
 
 /**
  * Feature modules add their route objects here.
@@ -9,4 +10,7 @@ import { chatRoutes } from "./chat"
  */
 export const publicRoutes: RouteObject[] = [...authRoutes]
 
-export const protectedRoutes: RouteObject[] = [...chatRoutes]
+export const protectedRoutes: RouteObject[] = [
+  ...chatRoutes,
+  ...settingsRoutes,
+]

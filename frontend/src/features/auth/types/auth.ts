@@ -31,6 +31,26 @@ export type ForgetPasswordRequest = {
   email: string;
 };
 
+export type ResetPasswordRequest = {
+  token: string;
+  password: string;
+  confirmPassword: string;
+};
+
+export type VerifyEmailRequest = {
+  token: string;
+};
+
+export type ResendVerificationRequest = {
+  email: string;
+};
+
+export type ChangePasswordRequest = {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+};
+
 /** Body returned by `POST /auth/signup`. */
 export type SignupResponse = {
   message: string;

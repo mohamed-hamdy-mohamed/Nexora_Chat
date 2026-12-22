@@ -1,6 +1,8 @@
 export { AuthLink } from "./auth-link"
 export { AuthScreen } from "./auth-screen"
+export { ChangePasswordForm } from "./change-password-form"
 export { ForgetPasswordForm } from "./forget-password-form"
 export { LoginForm } from "./login-form"
 export { LogoutButton } from "./logout-button"
+export { ResetPasswordForm } from "./reset-password-form"
 export { SignupForm } from "./signup-form"

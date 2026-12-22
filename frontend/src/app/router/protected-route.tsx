@@ -39,6 +39,8 @@ const authPaths = new Set<string>([
   paths.login,
   paths.signup,
   paths.forgotPassword,
+  paths.resetPassword,
+  paths.verifyEmail,
 ]);
 
 function requestedLocation(location: {

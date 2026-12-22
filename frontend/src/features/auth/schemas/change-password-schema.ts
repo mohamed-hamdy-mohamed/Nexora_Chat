@@ -3,20 +3,9 @@ import {
   passwordLengthMessage,
   passwordMatchMessage,
   passwordRequiredMessage,
-  usernameLengthMessage,
-} from "@/features/auth/schemas/messages";
+} from "./messages";
 
-export const profileSchema = z.object({
-  username: z
-    .string()
-    .trim()
-    .min(5, usernameLengthMessage)
-    .max(28, usernameLengthMessage),
-});
-
-export type ProfileFormValues = z.infer<typeof profileSchema>;
-
-export const passwordSchema = z
+export const changePasswordSchema = z
   .object({
     currentPassword: z.string().min(1, passwordRequiredMessage),
     newPassword: z
@@ -49,4 +38,4 @@ export const passwordSchema = z
     });
   });
 
-export type PasswordFormValues = z.infer<typeof passwordSchema>;
+export type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>;

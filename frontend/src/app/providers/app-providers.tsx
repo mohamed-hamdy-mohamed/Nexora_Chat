@@ -14,6 +14,8 @@ const publicAuthPaths = new Set<string>([
   paths.login,
   paths.signup,
   paths.forgotPassword,
+  paths.resetPassword,
+  paths.verifyEmail,
 ]);
 
 export function AppProviders({ children }: PropsWithChildren) {

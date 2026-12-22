@@ -25,6 +25,10 @@ const NO_REFRESH_URLS = [
   "/auth/signup",
   "/auth/refresh",
   "/auth/logout",
+  "/auth/forgetPassword",
+  "/auth/resetPassword",
+  "/auth/verify-email",
+  "/auth/resend-verification",
 ];
 
 let refreshPromise: Promise<void> | null = null;
@@ -100,6 +104,9 @@ type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
+    // A rejected password or reset link is a 400. Never refresh or sign out.
+    if (error.response?.status === 400) throw error;
+
     const config = error.config as RetriableConfig | undefined;
     const shouldRefresh =
       error.response?.status === 401 &&

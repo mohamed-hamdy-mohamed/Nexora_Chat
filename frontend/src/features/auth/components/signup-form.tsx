@@ -1,25 +1,26 @@
-import { useForm, type FieldPath } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import toast from "react-hot-toast"
-import { useNavigate } from "react-router"
-import { paths } from "@/app/constants"
-import { Button, Spinner } from "@/shared/components"
-import { applyAuthFieldErrors } from "./auth-form-validation"
-import { useSignup } from "../hooks"
-import { signupSchema, type SignupFormValues } from "../schemas"
-import { AuthPasswordField } from "./auth-password-field"
-import { AuthTextField } from "./auth-text-field"
+import { useForm, type FieldPath } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import toast from "react-hot-toast";
+import { Button, Spinner } from "@/shared/components";
+import { applyAuthFieldErrors } from "./auth-form-validation";
+import { useSignup } from "../hooks";
+import { signupSchema, type SignupFormValues } from "../schemas";
+import { AuthPasswordField } from "./auth-password-field";
+import { AuthTextField } from "./auth-text-field";
+
+type SignupFormProps = {
+  onSuccess: (email: string) => void;
+};
 
 const signupFields = [
   "username",
   "email",
   "password",
   "confirmPassword",
-] as const satisfies readonly FieldPath<SignupFormValues>[]
+] as const satisfies readonly FieldPath<SignupFormValues>[];
 
-export function SignupForm() {
-  const navigate = useNavigate()
-  const signupMutation = useSignup()
+export function SignupForm({ onSuccess }: SignupFormProps) {
+  const signupMutation = useSignup();
   const {
     control,
     clearErrors,
@@ -36,29 +37,25 @@ export function SignupForm() {
     },
     mode: "onTouched",
     reValidateMode: "onChange",
-  })
-  const isBusy = isSubmitting || signupMutation.isPending
+  });
+  const isBusy = isSubmitting || signupMutation.isPending;
 
   async function onSubmit(values: SignupFormValues) {
     if (isBusy) {
-      return
+      return;
     }
 
-    clearErrors()
+    clearErrors();
 
     try {
-      await signupMutation.mutateAsync(values)
-      toast.success("Account created.")
-      navigate(paths.login, { replace: true })
+      await signupMutation.mutateAsync(values);
+      toast.success("Account created.");
+      onSuccess(values.email);
     } catch (error) {
-      const message = applyAuthFieldErrors(
-        error,
-        setError,
-        signupFields,
-      )
+      const message = applyAuthFieldErrors(error, setError, signupFields);
 
       if (message) {
-        toast.error(message)
+        toast.error(message);
       }
     }
   }
@@ -119,5 +116,5 @@ export function SignupForm() {
         {isBusy ? "Creating account…" : "Create account"}
       </Button>
     </form>
-  )
+  );
 }

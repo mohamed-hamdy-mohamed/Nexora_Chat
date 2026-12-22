@@ -2,8 +2,8 @@ import type { ReactNode } from "react"
 import { appConfig } from "@/app/constants"
 
 type AuthScreenProps = {
-  title: string
-  description: string
+  title?: string
+  description?: string
   children: ReactNode
   footer: ReactNode
 }
@@ -23,10 +23,14 @@ export function AuthScreen({
       <div className="relative w-full max-w-[28rem]">
         <header className="mb-8 text-center">
           <p className="font-brand text-xl text-primary">{appConfig.name}</p>
-          <h1 className="mt-3 text-3xl sm:text-4xl">{title}</h1>
-          <p className="mt-2 text-sm text-pretty text-muted-foreground">
-            {description}
-          </p>
+          {title ? (
+            <h1 className="mt-3 text-3xl sm:text-4xl">{title}</h1>
+          ) : null}
+          {description ? (
+            <p className="mt-2 text-sm text-pretty text-muted-foreground">
+              {description}
+            </p>
+          ) : null}
         </header>
         <div className="rounded-2xl border border-border bg-surface px-5 py-6 shadow-lg sm:px-8 sm:py-8">
           {children}

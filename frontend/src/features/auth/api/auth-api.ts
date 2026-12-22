@@ -6,10 +6,14 @@ import {
 import { isUnauthorized } from "@/lib/api-error";
 import type {
   AuthUser,
+  ChangePasswordRequest,
   ForgetPasswordRequest,
   LoginRequest,
+  ResendVerificationRequest,
+  ResetPasswordRequest,
   SignupRequest,
   UserRole,
+  VerifyEmailRequest,
 } from "../types";
 
 const userRoles = new Set<UserRole>(["admin", "user"]);
@@ -100,6 +104,13 @@ export function logout(): Promise<void> {
   });
 }
 
+export function logoutAll(): Promise<void> {
+  return authRequest({
+    method: "post",
+    url: "/auth/logout-all",
+  });
+}
+
 /**
  * Cookies are httpOnly, so a reload has no in-memory token.
  * `GET /auth/me` is the session check. A 401 is refreshed once by the api
@@ -124,6 +135,40 @@ export function forgetPassword(input: ForgetPasswordRequest): Promise<void> {
   return authRequest({
     method: "post",
     url: "/auth/forgetPassword",
+    data: input,
+  });
+}
+
+export function resetPassword(input: ResetPasswordRequest): Promise<void> {
+  return authRequest({
+    method: "post",
+    url: "/auth/resetPassword",
+    data: input,
+  });
+}
+
+export function verifyEmail(input: VerifyEmailRequest): Promise<unknown> {
+  return authRequest({
+    method: "post",
+    url: "/auth/verify-email",
+    data: input,
+  });
+}
+
+export function resendVerification(
+  input: ResendVerificationRequest,
+): Promise<void> {
+  return authRequest({
+    method: "post",
+    url: "/auth/resend-verification",
+    data: input,
+  });
+}
+
+export function changePassword(input: ChangePasswordRequest): Promise<void> {
+  return authRequest({
+    method: "post",
+    url: "/auth/changePassword",
     data: input,
   });
 }

@@ -1,6 +1,10 @@
+export { changePasswordSchema } from "./change-password-schema";
+export type { ChangePasswordFormValues } from "./change-password-schema";
 export { forgetPasswordSchema } from "./forget-password-schema";
 export type { ForgetPasswordFormValues } from "./forget-password-schema";
 export { loginSchema } from "./login-schema";
 export type { LoginFormValues } from "./login-schema";
+export { resetPasswordSchema } from "./reset-password-schema";
+export type { ResetPasswordFormValues } from "./reset-password-schema";
 export { signupSchema } from "./signup-schema";
 export type { SignupFormValues } from "./signup-schema";

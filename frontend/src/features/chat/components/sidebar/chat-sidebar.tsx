@@ -1,7 +1,5 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { MessagesSquare } from "lucide-react";
-import { NavLink } from "react-router";
 import {
   UserSearchResults,
   userSearchMaxLength,
@@ -12,12 +10,9 @@ import { getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import { SearchInput } from "@/shared/components";
 import { useConversations, useStartDirectConversation } from "../../hooks";
-import { chatPaths } from "../../paths";
 import { ConversationList } from "../conversation-list";
 import { CreateGroupDialog } from "../group";
-import { SidebarAccount } from "./sidebar-account";
 import { SidebarBrand } from "./sidebar-brand";
-import { SidebarProfile } from "./sidebar-profile";
 
 type ChatSidebarProps = {
   className?: string;
@@ -59,30 +54,8 @@ export function ChatSidebar({ className }: ChatSidebarProps) {
         className,
       )}
     >
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <nav
-          aria-label="Primary navigation"
-          className="hidden w-[var(--layout-sidebar-collapsed)] shrink-0 flex-col items-center border-r border-sidebar-border bg-surface-sidebar px-2 py-3 md:flex"
-        >
-          <SidebarProfile compact />
-          <NavLink
-            to={chatPaths.home}
-            aria-label="Chats"
-            title="Chats"
-            className={({ isActive }) =>
-              cn(
-                "mt-5 inline-flex size-10 items-center justify-center rounded-xl text-sidebar-foreground motion-safe:transition-colors motion-safe:duration-[var(--motion-fast)] motion-safe:ease-[var(--motion-ease)]",
-                isActive
-                  ? "bg-primary text-primary-foreground"
-                  : "hover:bg-sidebar-accent",
-              )
-            }
-          >
-            <MessagesSquare aria-hidden="true" className="size-5" />
-          </NavLink>
-          <SidebarAccount compact />
-        </nav>
-        <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface-sidebar md:w-[var(--layout-sidebar)] md:flex-none">
+      <div className="flex min-h-0 flex-1 flex-col">
+        <section className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-surface-sidebar pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:w-[var(--layout-sidebar)] md:pb-0">
           <div className="shrink-0 px-4 pt-[max(1rem,env(safe-area-inset-top))] md:px-4">
             <div className="flex items-center justify-between gap-3 pb-2">
               <SidebarBrand />
@@ -148,9 +121,6 @@ export function ChatSidebar({ className }: ChatSidebarProps) {
           ) : (
             <ConversationList filter={filter} />
           )}
-          <div className="md:hidden">
-            <SidebarAccount />
-          </div>
         </section>
       </div>
     </aside>

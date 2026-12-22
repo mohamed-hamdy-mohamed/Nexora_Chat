@@ -1,11 +1,11 @@
-import type { ReactNode } from "react"
-import { Link } from "react-router"
-import { Button } from "@/shared/components"
+import type { ReactNode } from "react";
+import { Link } from "react-router";
+import { Button } from "@/shared/components";
 
 type AuthLinkProps = {
-  to: string
-  children: ReactNode
-}
+  to: string;
+  children: ReactNode;
+};
 
 export function AuthLink({ to, children }: AuthLinkProps) {
   return (
@@ -17,5 +17,5 @@ export function AuthLink({ to, children }: AuthLinkProps) {
     >
       {children}
     </Button>
-  )
+  );
 }

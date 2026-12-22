@@ -1,13 +1,23 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Dialog } from "@base-ui/react/dialog";
+import { ZoomIn, ZoomOut } from "lucide-react";
 import toast from "react-hot-toast";
 import { getErrorMessage } from "@/lib/api-error";
 import { Button, Spinner } from "@/shared/components";
-
-const previewSize = 256;
-const outputSize = 512;
-const minZoom = 1;
-const maxZoom = 3;
+import {
+  centeredOffset,
+  clampOffset,
+  clampZoom,
+  coverScale,
+  exportCrop,
+  maxZoom,
+  minZoom,
+  panByKey,
+  pointerDistance,
+  zoomAroundCenter,
+  type Offset,
+} from "./avatar-crop-export";
+import "./avatar-crop-dialog.css";
 
 type AvatarCropDialogProps = {
   file: File | null;
@@ -17,93 +27,6 @@ type AvatarCropDialogProps = {
   onCancel: () => void;
   onConfirm: (file: Blob) => void;
 };
-
-type Offset = {
-  x: number;
-  y: number;
-};
-
-function coverScale(image: HTMLImageElement, zoom: number) {
-  return (
-    Math.max(
-      previewSize / image.naturalWidth,
-      previewSize / image.naturalHeight,
-    ) * zoom
-  );
-}
-
-function clampOffset(image: HTMLImageElement, zoom: number, offset: Offset) {
-  const scale = coverScale(image, zoom);
-  const width = image.naturalWidth * scale;
-  const height = image.naturalHeight * scale;
-  return {
-    x: Math.min(0, Math.max(previewSize - width, offset.x)),
-    y: Math.min(0, Math.max(previewSize - height, offset.y)),
-  };
-}
-
-function centeredOffset(image: HTMLImageElement, zoom: number) {
-  const scale = coverScale(image, zoom);
-  return clampOffset(image, zoom, {
-    x: (previewSize - image.naturalWidth * scale) / 2,
-    y: (previewSize - image.naturalHeight * scale) / 2,
-  });
-}
-
-function zoomAroundCenter(
-  image: HTMLImageElement,
-  zoom: number,
-  offset: Offset,
-  nextZoom: number,
-) {
-  const center = previewSize / 2;
-  const scale = coverScale(image, zoom);
-  const nextScale = coverScale(image, nextZoom);
-  return clampOffset(image, nextZoom, {
-    x: center - ((center - offset.x) / scale) * nextScale,
-    y: center - ((center - offset.y) / scale) * nextScale,
-  });
-}
-
-function exportCrop(image: HTMLImageElement, zoom: number, offset: Offset) {
-  const scale = coverScale(image, zoom);
-  const sourceX = -offset.x / scale;
-  const sourceY = -offset.y / scale;
-  const sourceSize = previewSize / scale;
-  const canvas = document.createElement("canvas");
-  canvas.width = outputSize;
-  canvas.height = outputSize;
-  const context = canvas.getContext("2d");
-  if (!context || sourceSize <= 0) {
-    return Promise.reject(new Error("Could not create the photo."));
-  }
-
-  context.imageSmoothingEnabled = true;
-  context.imageSmoothingQuality = "high";
-  context.drawImage(
-    image,
-    sourceX,
-    sourceY,
-    sourceSize,
-    sourceSize,
-    0,
-    0,
-    outputSize,
-    outputSize,
-  );
-
-  const toBlob = (type: string) =>
-    new Promise<Blob | null>((resolve) => {
-      canvas.toBlob((blob) => resolve(blob), type, 0.85);
-    });
-
-  return toBlob("image/webp").then(async (webp) => {
-    if (webp && webp.type === "image/webp") return webp;
-    const jpeg = await toBlob("image/jpeg");
-    if (jpeg) return jpeg;
-    throw new Error("Could not create the photo.");
-  });
-}
 
 export function AvatarCropDialog({
   file,
@@ -116,7 +39,11 @@ export function AvatarCropDialog({
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [zoom, setZoom] = useState(minZoom);
   const [offset, setOffset] = useState<Offset>({ x: 0, y: 0 });
+  const previewRef = useRef<HTMLDivElement>(null);
   const onCancelRef = useRef(onCancel);
+  const zoomRef = useRef(zoom);
+  const offsetRef = useRef(offset);
+  const pointersRef = useRef(new Map<number, { x: number; y: number }>());
   const dragRef = useRef<{
     pointerId: number;
     startX: number;
@@ -124,14 +51,16 @@ export function AvatarCropDialog({
     originX: number;
     originY: number;
   } | null>(null);
+  const pinchRef = useRef<{ distance: number; zoom: number } | null>(null);
   onCancelRef.current = onCancel;
+  zoomRef.current = zoom;
+  offsetRef.current = offset;
 
   useEffect(() => {
     if (!file) {
       setImage(null);
       return;
     }
-
     const objectUrl = URL.createObjectURL(file);
     const nextImage = new Image();
     nextImage.onload = () => {
@@ -144,30 +73,38 @@ export function AvatarCropDialog({
       onCancelRef.current();
     };
     nextImage.src = objectUrl;
-
-    return () => {
-      URL.revokeObjectURL(objectUrl);
-    };
+    return () => URL.revokeObjectURL(objectUrl);
   }, [file]);
 
-  function moveBy(dx: number, dy: number) {
+  function applyZoom(nextZoom: number) {
     if (!image || isSaving) return;
-    setOffset((current) =>
-      clampOffset(image, zoom, { x: current.x + dx, y: current.y + dy }),
+    const clamped = clampZoom(nextZoom);
+    const nextOffset = zoomAroundCenter(
+      image,
+      zoomRef.current,
+      offsetRef.current,
+      clamped,
     );
+    zoomRef.current = clamped;
+    offsetRef.current = nextOffset;
+    setOffset(nextOffset);
+    setZoom(clamped);
   }
 
   async function save() {
     if (!image || isSaving) return;
     try {
-      const blob = await exportCrop(image, zoom, offset);
-      await onConfirm(blob);
+      const background = previewRef.current
+        ? getComputedStyle(previewRef.current).backgroundColor
+        : "#d7e2ee";
+      await onConfirm(await exportCrop(image, zoom, offset, background));
     } catch (error) {
       toast.error(getErrorMessage(error));
     }
   }
 
   const scale = image ? coverScale(image, zoom) : 1;
+  const zoomProgress = `${((zoom - minZoom) / (maxZoom - minZoom)) * 100}%`;
 
   return (
     <Dialog.Root
@@ -182,23 +119,37 @@ export function AvatarCropDialog({
         <Dialog.Popup
           className="fixed top-1/2 left-1/2 z-[calc(var(--z-modal)+3)] w-[min(22rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-surface p-5 text-foreground shadow-xl outline-none motion-safe:transition-opacity motion-safe:duration-150 motion-safe:ease-[var(--motion-ease)] data-ending-style:opacity-0 data-starting-style:opacity-0"
           onKeyDown={(event) => {
-            if (event.key === "Escape") event.stopPropagation();
+            if (event.key === "Escape" && !isSaving) onCancel();
           }}
         >
           <Dialog.Title className="font-heading text-base font-semibold">
             Crop photo
           </Dialog.Title>
           <Dialog.Description className="mt-1 text-sm text-muted-foreground">
-            Drag to reposition {name}. The photo is saved as a square.
+            Drag to reposition. Your photo appears as a circle.
           </Dialog.Description>
           <div
+            ref={previewRef}
             role="application"
             aria-label={`Drag to reposition the photo for ${name}`}
             tabIndex={0}
-            className="relative mx-auto mt-4 size-64 touch-none overflow-hidden rounded-full bg-secondary outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="relative mx-auto mt-4 size-64 overflow-hidden bg-secondary outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            style={{ touchAction: "none" }}
             onPointerDown={(event) => {
-              if (!image || isSaving || event.button !== 0) return;
+              if (!image || isSaving) return;
+              if (event.pointerType === "mouse" && event.button !== 0) return;
               event.currentTarget.setPointerCapture(event.pointerId);
+              pointersRef.current.set(event.pointerId, {
+                x: event.clientX,
+                y: event.clientY,
+              });
+              if (pointersRef.current.size >= 2) {
+                dragRef.current = null;
+                const distance = pointerDistance([...pointersRef.current.values()]);
+                pinchRef.current =
+                  distance > 0 ? { distance, zoom: zoomRef.current } : null;
+                return;
+              }
               dragRef.current = {
                 pointerId: event.pointerId,
                 startX: event.clientX,
@@ -208,8 +159,19 @@ export function AvatarCropDialog({
               };
             }}
             onPointerMove={(event) => {
+              if (!image || !pointersRef.current.has(event.pointerId)) return;
+              pointersRef.current.set(event.pointerId, {
+                x: event.clientX,
+                y: event.clientY,
+              });
+              const pinch = pinchRef.current;
+              if (pinch && pointersRef.current.size >= 2) {
+                const distance = pointerDistance([...pointersRef.current.values()]);
+                if (distance > 0) applyZoom(pinch.zoom * (distance / pinch.distance));
+                return;
+              }
               const drag = dragRef.current;
-              if (!image || !drag || drag.pointerId !== event.pointerId) return;
+              if (!drag || drag.pointerId !== event.pointerId) return;
               setOffset(
                 clampOffset(image, zoom, {
                   x: drag.originX + event.clientX - drag.startX,
@@ -217,20 +179,22 @@ export function AvatarCropDialog({
                 }),
               );
             }}
-            onPointerUp={() => {
-              dragRef.current = null;
+            onPointerUp={(event) => {
+              pointersRef.current.delete(event.pointerId);
+              if (pointersRef.current.size < 2) pinchRef.current = null;
+              if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null;
             }}
-            onPointerCancel={() => {
+            onPointerCancel={(event) => {
+              pointersRef.current.delete(event.pointerId);
+              pinchRef.current = null;
               dragRef.current = null;
             }}
             onKeyDown={(event) => {
-              const step = event.shiftKey ? 24 : 8;
-              if (event.key === "ArrowLeft") moveBy(-step, 0);
-              else if (event.key === "ArrowRight") moveBy(step, 0);
-              else if (event.key === "ArrowUp") moveBy(0, -step);
-              else if (event.key === "ArrowDown") moveBy(0, step);
-              else return;
+              if (!image || isSaving) return;
+              const next = panByKey(image, zoom, offset, event.key, event.shiftKey ? 24 : 8);
+              if (!next) return;
               event.preventDefault();
+              setOffset(next);
             }}
           >
             {image ? (
@@ -251,28 +215,42 @@ export function AvatarCropDialog({
                 Loading photo
               </span>
             )}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 rounded-full shadow-[0_0_0_999px_rgb(10_16_36_/_0.4)] ring-1 ring-white/70"
+            />
           </div>
           <label className="mt-4 flex flex-col gap-2 text-sm font-medium">
             Zoom
-            <input
-              type="range"
-              min={minZoom}
-              max={maxZoom}
-              step={0.01}
-              value={zoom}
-              disabled={!image || isSaving}
-              aria-valuemin={minZoom}
-              aria-valuemax={maxZoom}
-              aria-valuenow={zoom}
-              onChange={(event) => {
-                if (!image) return;
-                const nextZoom = Number(event.currentTarget.value);
-                setOffset((current) =>
-                  zoomAroundCenter(image, zoom, current, nextZoom),
-                );
-                setZoom(nextZoom);
-              }}
-            />
+            <span className="flex items-center gap-2">
+              <ZoomOut aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+              <input
+                type="range"
+                min={minZoom}
+                max={maxZoom}
+                step={0.01}
+                value={zoom}
+                disabled={!image || isSaving}
+                aria-valuemin={minZoom}
+                aria-valuemax={maxZoom}
+                aria-valuenow={zoom}
+                className="avatar-crop-zoom"
+                style={{ "--crop-zoom-progress": zoomProgress } as CSSProperties}
+                onChange={(event) => applyZoom(Number(event.currentTarget.value))}
+                onKeyDown={(event) => {
+                  const delta =
+                    event.key === "ArrowRight" || event.key === "ArrowUp"
+                      ? 0.01
+                      : event.key === "ArrowLeft" || event.key === "ArrowDown"
+                        ? -0.01
+                        : 0;
+                  if (!delta) return;
+                  event.preventDefault();
+                  applyZoom(zoomRef.current + delta);
+                }}
+              />
+              <ZoomIn aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+            </span>
           </label>
           {isSaving ? (
             <p role="status" className="mt-3 text-sm text-muted-foreground">
@@ -282,9 +260,7 @@ export function AvatarCropDialog({
           <div className="mt-4 flex justify-end gap-2">
             <Dialog.Close
               disabled={isSaving}
-              render={
-                <Button type="button" variant="secondary" size="sm" />
-              }
+              render={<Button type="button" variant="secondary" size="sm" />}
             >
               Cancel
             </Dialog.Close>
