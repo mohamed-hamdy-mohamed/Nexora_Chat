@@ -13,16 +13,26 @@ import HttpError from "../utils/httpError.js";
 import { Meta } from "../types/session.js";
 
 // Create Session
-export const createSession = async (userId: string, meta: Meta) => {
+export const createSession = async (
+  userId: string,
+  meta: Meta,
+  remember: boolean,
+) => {
   const sessionId = new Types.ObjectId();
-  const refreshToken = signRefreshToken(userId, sessionId.toString());
+
+  const ttl = remember ? env.REFRESH_TTL_SEC : 24 * 60 * 60;
+
+  const refreshToken = signRefreshToken(userId, sessionId.toString(), ttl);
+
+  const expiredAt = new Date(Date.now() + ttl * 1000);
 
   await Session.create({
     _id: sessionId,
     userId,
     refreshTokenHash: hashToken(refreshToken),
-    expiresAt: new Date(Date.now() + env.REFRESH_TTL_SEC * 1000),
+    expiresAt: expiredAt,
     ...meta,
+    remember,
   });
 
   return { accessToken: signAccessToken(userId), refreshToken };
@@ -30,7 +40,7 @@ export const createSession = async (userId: string, meta: Meta) => {
 
 const invalidSession = () => new HttpError(401, "Invalid session");
 
-const refreshExpiry = () => new Date(Date.now() + env.REFRESH_TTL_SEC * 1000);
+const refreshExpiry = (ttl: number) => new Date(Date.now() + ttl * 1000);
 
 const sidFromToken = (token: string) => {
   const decoded = jwt.decode(token);
@@ -72,11 +82,24 @@ export const rotateSession = async (oldToken: string, meta: Meta) => {
 
   const previousHash = hashToken(oldToken);
   const issuedAt = new Date();
+
+  const session = await Session.findById(payload.sid);
+  if (!session) rejectRefresh("session_not_found", payload.sid);
+  if (session.revokedAt) rejectRefresh("revoked", payload.sid);
+  if (session.expiresAt.getTime() <= Date.now()) {
+    rejectRefresh("expired", payload.sid);
+  }
+
+  const remember = session.remember ?? true;
+
+  const ttl = remember ? env.REFRESH_TTL_SEC : 24 * 60 * 60;
+
   const refreshToken = signRotatedRefreshToken(
     payload.sub,
     payload.sid,
     previousHash,
     issuedAt,
+    ttl,
   );
 
   // First presentation of the current token: record that it was used so a
@@ -105,7 +128,7 @@ export const rotateSession = async (oldToken: string, meta: Meta) => {
         refreshTokenHash: hashToken(refreshToken),
         previousRefreshTokenHash: previousHash,
         rotatedAt: issuedAt,
-        expiresAt: refreshExpiry(),
+        expiresAt: refreshExpiry(ttl),
       },
       $unset: { currentTokenUsedAt: 1 },
     },
@@ -115,14 +138,8 @@ export const rotateSession = async (oldToken: string, meta: Meta) => {
     return {
       accessToken: signAccessToken(payload.sub),
       refreshToken,
+      remember,
     };
-  }
-
-  const session = await Session.findById(payload.sid);
-  if (!session) rejectRefresh("session_not_found", payload.sid);
-  if (session.revokedAt) rejectRefresh("revoked", payload.sid);
-  if (session.expiresAt.getTime() <= Date.now()) {
-    rejectRefresh("expired", payload.sid);
   }
 
   const rotatedAt = session.rotatedAt;
@@ -137,12 +154,14 @@ export const rotateSession = async (oldToken: string, meta: Meta) => {
       payload.sid,
       previousHash,
       rotatedAt,
+      ttl,
     );
 
     if (hashToken(replay) === session.refreshTokenHash) {
       return {
         accessToken: signAccessToken(payload.sub),
         refreshToken: replay,
+        remember,
       };
     }
 

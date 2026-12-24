@@ -24,6 +24,7 @@ const sessionSchema = new Schema(
     ip: String,
     expiresAt: { type: Date, required: true },
     revokedAt: Date,
+    remember: { type: Boolean, default: true },
   },
   { timestamps: true },
 );

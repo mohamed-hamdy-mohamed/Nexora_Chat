@@ -59,6 +59,7 @@ export const loginValidation = [
     .bail()
     .notEmpty()
     .withMessage("Password is required."),
+  body("remember").optional().isBoolean().toBoolean(),
 ];
 
 export const forgetPasswordValidation = [emailRule()];

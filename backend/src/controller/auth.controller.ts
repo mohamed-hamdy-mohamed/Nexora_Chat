@@ -53,9 +53,15 @@ export const login = async (
   next: NextFunction,
 ) => {
   try {
-    const { email, password } = req.body;
-    const { user, tokens } = await authenticate(email, password, getMeta(req));
-    setAuthCookies(res, tokens);
+    const { email, password, remember } = req.body;
+
+    const { user, tokens } = await authenticate(
+      email,
+      password,
+      getMeta(req),
+      remember ?? true,
+    );
+    setAuthCookies(res, tokens, { remember: remember ?? true });
     res.status(200).json({ user });
   } catch (error) {
     next(error);
@@ -69,12 +75,13 @@ export const refresh = async (
 ) => {
   try {
     const token = req.cookies.refreshToken;
+
     if (!token) {
       console.warn("[auth] refresh rejected:", "no_cookie", { sid: undefined });
       throw new HttpError(401, "Unauthorized");
     }
     const tokens = await rotateSession(token, getMeta(req));
-    setAuthCookies(res, tokens);
+    setAuthCookies(res, tokens, { remember: token.remember });
     res.status(204).end();
   } catch (error) {
     clearAuthCookies(res);

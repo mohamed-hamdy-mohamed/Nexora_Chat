@@ -77,6 +77,7 @@ export const authenticate = async (
   email: string,
   password: string,
   meta: Meta,
+  rememberMe = true,
 ) => {
   const user = await User.findOne({ email }).select("+password");
   const passwordOk = await bcrypt.compare(
@@ -94,7 +95,7 @@ export const authenticate = async (
       "EMAIL_NOT_VERIFIED",
     );
   }
-  const tokens = await createSession(user.id, meta);
+  const tokens = await createSession(user.id, meta, rememberMe);
 
   return {
     tokens,

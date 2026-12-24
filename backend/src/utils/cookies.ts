@@ -13,6 +13,7 @@ export const base: CookieOptions = {
 export const setAuthCookies = (
   res: Response,
   token: { accessToken: string; refreshToken: string },
+  options: { remember: boolean },
 ) => {
   res.cookie("accessToken", token.accessToken, {
     ...base,
@@ -21,7 +22,9 @@ export const setAuthCookies = (
   res.cookie("refreshToken", token.refreshToken, {
     ...base,
     path: REFRESH_PATH,
-    maxAge: env.REFRESH_TTL_SEC * 1000,
+    ...(options.remember && {
+      maxAge: env.REFRESH_TTL_SEC * 1000,
+    }),
   });
 };
 

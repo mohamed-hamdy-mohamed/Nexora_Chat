@@ -25,9 +25,13 @@ export const signAccessToken = (userId: string) =>
   });
 
 // Sign Refresh Token
-export const signRefreshToken = (userId: string, sessionId: string) =>
+export const signRefreshToken = (
+  userId: string,
+  sessionId: string,
+  ttl: number,
+) =>
   jwt.sign({ sub: userId, sid: sessionId }, env.REFRESH_SECRET, {
-    expiresIn: env.REFRESH_TTL_SEC,
+    expiresIn: ttl,
     algorithm: "HS256",
     jwtid: crypto.randomUUID(),
   });
@@ -40,6 +44,7 @@ export const signRotatedRefreshToken = (
   sessionId: string,
   previousTokenHash: string,
   issuedAt: Date,
+  ttl: number,
 ) => {
   const iat = Math.floor(issuedAt.getTime() / 1000);
   const jwtid = crypto
@@ -48,7 +53,7 @@ export const signRotatedRefreshToken = (
     .digest("hex");
 
   return jwt.sign({ sub: userId, sid: sessionId, iat }, env.REFRESH_SECRET, {
-    expiresIn: env.REFRESH_TTL_SEC,
+    expiresIn: ttl,
     algorithm: "HS256",
     jwtid,
   });
