@@ -7,6 +7,7 @@ import { LoginForm } from "../components/login-form";
 export function LoginPage() {
   const [searchParams] = useSearchParams();
   const verified = searchParams.get("verified") === "1";
+  const created = searchParams.get("created") === "1";
 
   return (
     <AuthScreen
@@ -19,12 +20,14 @@ export function LoginPage() {
         </>
       }
     >
-      {verified ? (
+      {verified || created ? (
         <p
           role="status"
           className="mb-5 rounded-lg border border-border bg-secondary px-3 py-2 text-center text-sm text-foreground"
         >
-          Your email is verified. Sign in to continue.
+          {created
+            ? "Account created. Sign in to continue."
+            : "Your email is verified. Sign in to continue."}
         </p>
       ) : null}
       <LoginForm />

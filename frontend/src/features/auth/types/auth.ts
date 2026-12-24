@@ -54,6 +54,7 @@ export type ChangePasswordRequest = {
 /** Body returned by `POST /auth/signup`. */
 export type SignupResponse = {
   message: string;
+  emailVerificationRequired: boolean;
 };
 
 export type AuthFieldErrors = Readonly<Record<string, string>>;

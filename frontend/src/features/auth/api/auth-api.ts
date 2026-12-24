@@ -12,6 +12,7 @@ import type {
   ResendVerificationRequest,
   ResetPasswordRequest,
   SignupRequest,
+  SignupResponse,
   UserRole,
   VerifyEmailRequest,
 } from "../types";
@@ -59,7 +60,7 @@ async function authRequest<T>(config: AxiosRequestConfig): Promise<T> {
   return data;
 }
 
-export function signup(input: SignupRequest): Promise<void> {
+export function signup(input: SignupRequest): Promise<SignupResponse> {
   return authRequest({
     method: "post",
     url: "/auth/signup",

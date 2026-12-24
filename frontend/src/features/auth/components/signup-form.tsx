@@ -1,6 +1,8 @@
 import { useForm, type FieldPath } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import toast from "react-hot-toast";
+import { useNavigate } from "react-router";
+import { paths } from "@/app/constants";
 import { Button, Spinner } from "@/shared/components";
 import { applyAuthFieldErrors } from "./auth-form-validation";
 import { useSignup } from "../hooks";
@@ -20,6 +22,7 @@ const signupFields = [
 ] as const satisfies readonly FieldPath<SignupFormValues>[];
 
 export function SignupForm({ onSuccess }: SignupFormProps) {
+  const navigate = useNavigate();
   const signupMutation = useSignup();
   const {
     control,
@@ -48,9 +51,13 @@ export function SignupForm({ onSuccess }: SignupFormProps) {
     clearErrors();
 
     try {
-      await signupMutation.mutateAsync(values);
+      const result = await signupMutation.mutateAsync(values);
       toast.success("Account created.");
-      onSuccess(values.email);
+      if (result.emailVerificationRequired) {
+        onSuccess(values.email);
+      } else {
+        navigate(`${paths.login}?created=1`, { replace: true });
+      }
     } catch (error) {
       const message = applyAuthFieldErrors(error, setError, signupFields);
 

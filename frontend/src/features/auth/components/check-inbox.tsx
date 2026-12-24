@@ -14,7 +14,7 @@ const mailboxByDomain: Record<
 > = {
   "gmail.com": {
     name: "Gmail",
-    href: (email) => `https://mail.google.com/mail/u/${email}/`,
+    href: () => "https://mail.google.com/",
   },
   "outlook.com": {
     name: "Outlook",
