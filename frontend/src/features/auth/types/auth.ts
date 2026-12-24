@@ -25,6 +25,7 @@ export type SignupRequest = {
 export type LoginRequest = {
   email: string;
   password: string;
+  rememberMe: boolean;
 };
 
 export type ForgetPasswordRequest = {

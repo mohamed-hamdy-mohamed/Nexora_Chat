@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { useForm, type FieldPath } from "react-hook-form"
+import { Controller, useForm, type FieldPath } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import toast from "react-hot-toast"
 import { useLocation, useNavigate } from "react-router"
@@ -44,6 +44,7 @@ export function LoginForm() {
     defaultValues: {
       email: "",
       password: "",
+      rememberMe: true,
     },
     mode: "onTouched",
     reValidateMode: "onChange",
@@ -115,6 +116,25 @@ export function LoginForm() {
           autoComplete="current-password"
           disabled={isBusy}
           error={errors.password?.message}
+        />
+        <Controller
+          control={control}
+          name="rememberMe"
+          render={({ field }) => (
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+              <input
+                type="checkbox"
+                className="size-4 shrink-0 accent-primary"
+                checked={field.value}
+                disabled={isBusy}
+                onChange={(event) => field.onChange(event.target.checked)}
+                onBlur={field.onBlur}
+                ref={field.ref}
+                name={field.name}
+              />
+              Remember me
+            </label>
+          )}
         />
         <div className="flex justify-end">
           <AuthLink to={paths.forgotPassword}>Forgot password?</AuthLink>
