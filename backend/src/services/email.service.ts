@@ -1,6 +1,7 @@
 import { env } from "../config/env.js";
-import { sendEmail } from "./mail.service.js";
+// import { sendEmail } from "./mail.service.js";
 import { renderEmail, verifyEmailTemplate } from "./email-template.js";
+import { sendWithMailjet } from "./mail.service.js";
 
 type Recipient = { email: string; username: string };
 
@@ -16,7 +17,7 @@ export const sendPasswordResetEmail = (user: Recipient, link: string) => {
     footnote:
       "If you did not ask for this, you can ignore this email. Your password stays the same.",
   });
-  return sendEmail({
+  return sendWithMailjet({
     to: user.email,
     subject: "Reset your Nexora password",
     html,
@@ -35,7 +36,7 @@ export const sendWelcomeEmail = (user: Recipient) => {
     footnote:
       "You get this email because an account was created with this address.",
   });
-  return sendEmail({
+  return sendWithMailjet({
     to: user.email,
     subject: "Welcome to Nexora",
     html,
@@ -56,7 +57,7 @@ export const sendPasswordChangedEmail = (user: Recipient) => {
       url: `${env.CLIENT_URL}/forgot-password`,
     },
   });
-  return sendEmail({
+  return sendWithMailjet({
     to: user.email,
     subject: "Your Nexora password was changed",
     html,
@@ -76,5 +77,5 @@ export const sendVerificationEmail = async ({
 }) => {
   const link = `${env.CLIENT_URL}/verify-email?token=${token}`;
   const { html, text } = verifyEmailTemplate({ username, link });
-  await sendEmail({ to, subject: "Verify your email", html, text });
+  await sendWithMailjet({ to, subject: "Verify your email", html, text });
 };
