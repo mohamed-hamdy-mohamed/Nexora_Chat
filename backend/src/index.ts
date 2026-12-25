@@ -4,6 +4,11 @@ import app from "./app.js";
 import { createServer } from "node:http";
 import connectDB from "./config/db.js";
 import { initSocket } from "./socket/socket.js";
+import { env } from "./config/env.js";
+
+console.log(
+  `[config] verification=${env.REQUIRE_EMAIL_VERIFICATION} clientUrl=${env.CLIENT_URL} from=${env.EMAIL_FROM} mailjetKeys=${Boolean(env.MAILJET_API_KEY)}/${Boolean(env.MAILJET_SECRET_KEY)}`,
+);
 
 const server = createServer(app);
 initSocket(server);
