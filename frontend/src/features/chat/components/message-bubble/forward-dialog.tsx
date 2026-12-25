@@ -19,6 +19,7 @@ type ForwardDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   message: BubbleMessage;
+  messages?: readonly BubbleMessage[];
 };
 
 function canForwardTo(conversation: ConversationListItem) {
@@ -38,6 +39,7 @@ export function ForwardDialog({
   open,
   onOpenChange,
   message,
+  messages,
 }: ForwardDialogProps) {
   const titleId = useId();
   const limitHintId = useId();
@@ -46,9 +48,37 @@ export function ForwardDialog({
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const queue = messages && messages.length > 0 ? messages : [message];
+  const preview = queue[0] ?? message;
   const forward = useMutation({
-    mutationFn: (targetConversationIds: string[]) =>
-      forwardMessage(message.conversationId, message.id, targetConversationIds),
+    mutationFn: async (targetConversationIds: string[]) => {
+      const combined = new Map<
+        string,
+        Awaited<ReturnType<typeof forwardMessage>>[number]
+      >();
+      for (const item of queue) {
+        const results = await forwardMessage(
+          item.conversationId,
+          item.id,
+          targetConversationIds,
+        );
+        for (const result of results) {
+          const previous = combined.get(result.conversationId);
+          if (!result.message || result.error) {
+            combined.set(result.conversationId, result);
+            continue;
+          }
+          if (!previous) combined.set(result.conversationId, result);
+        }
+      }
+      return targetConversationIds.map(
+        (conversationId) =>
+          combined.get(conversationId) ?? {
+            conversationId,
+            message: null,
+          },
+      );
+    },
   });
 
   const wasOpenRef = useRef(open);
@@ -164,9 +194,11 @@ export function ForwardDialog({
             <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3">
               <div className="rounded-lg bg-secondary px-3 py-2">
                 <div className="flex items-center gap-2">
-                  {message.type === "image" && message.image ? (
+                  {queue.length === 1 &&
+                  preview.type === "image" &&
+                  preview.image ? (
                     <img
-                      src={message.image.url}
+                      src={preview.image.url}
                       alt=""
                       className="size-10 shrink-0 rounded-md object-cover"
                     />
@@ -175,7 +207,9 @@ export function ForwardDialog({
                     dir="auto"
                     className="line-clamp-2 min-w-0 flex-1 text-sm break-words"
                   >
-                    {previewText(message)}
+                    {queue.length > 1
+                      ? `${queue.length} messages`
+                      : previewText(preview)}
                   </p>
                 </div>
               </div>

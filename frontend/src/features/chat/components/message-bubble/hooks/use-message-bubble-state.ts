@@ -1,13 +1,24 @@
-import { useEffect, useRef, useState, type TouchEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type TouchEvent,
+} from "react";
 import toast from "react-hot-toast";
 import type { ChatMessage } from "../../../types";
-import { setReplyDraft } from "../../../lib/reply-draft";
+import {
+  clearEditDraft,
+  getEditDraft,
+  setEditDraft,
+  setReplyDraft,
+  useEditDraft,
+} from "../../../lib/reply-draft";
 import { getMessageActions } from "../lib/message-actions";
 import type { MessageActionItem } from "../message-actions-menu";
 import { useLongPress } from "./use-long-press";
 import {
   useDeleteMessage,
-  useEditMessage,
   type MessageDeleteScope,
 } from "./use-message-mutations";
 
@@ -47,15 +58,21 @@ function blocksSwipe(target: EventTarget | null) {
 type BubbleStateOptions = {
   readOnly: boolean;
   senderLabel: string;
+  selecting?: boolean;
+  onEnterSelection?: () => void;
 };
 
 export function useMessageBubbleState(
   message: ChatMessage,
-  { readOnly, senderLabel }: BubbleStateOptions,
+  {
+    readOnly,
+    senderLabel,
+    selecting = false,
+    onEnterSelection,
+  }: BubbleStateOptions,
 ) {
   const bubbleRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [editing, setEditing] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [forwardOpen, setForwardOpen] = useState(false);
   const [imageOpen, setImageOpen] = useState(false);
@@ -67,13 +84,18 @@ export function useMessageBubbleState(
     locked: "x" | "y" | null;
   } | null>(null);
   const swipeOffsetRef = useRef(0);
-  const editMutation = useEditMessage(message.conversationId, message.id);
   const deleteMutation = useDeleteMessage(message.conversationId, message.id);
   const isOutgoing = message.direction === "outgoing";
   const actions = getMessageActions(message, { isOutgoing, readOnly });
+  const editDraft = useEditDraft(message.conversationId);
+  const editing = editDraft?.messageId === message.id;
   const longPress = useLongPress(
-    message.type !== "system" && !message.deleted && !editing,
-    () => setMenuOpen(true),
+    message.type !== "system" &&
+      !message.deleted &&
+      !editing &&
+      !selecting &&
+      Boolean(onEnterSelection),
+    () => onEnterSelection?.(),
   );
 
   function setOffset(value: number) {
@@ -92,13 +114,23 @@ export function useMessageBubbleState(
     });
   }
 
+  function startEdit() {
+    if (!actions.edit || message.deleted) return;
+    setEditDraft(message.conversationId, {
+      messageId: message.id,
+      text: message.body,
+    });
+  }
+
   useEffect(() => {
     if (!message.deleted) return;
     setMenuOpen(false);
-    setEditing(false);
     setDeleteOpen(false);
     setForwardOpen(false);
-  }, [message.deleted]);
+    if (getEditDraft(message.conversationId)?.messageId === message.id) {
+      clearEditDraft(message.conversationId);
+    }
+  }, [message.conversationId, message.deleted, message.id]);
 
   const items: MessageActionItem[] = [
     ...(actions.reply
@@ -123,7 +155,7 @@ export function useMessageBubbleState(
         ]
       : []),
     ...(actions.edit
-      ? [{ key: "edit", label: "Edit", onSelect: () => setEditing(true) }]
+      ? [{ key: "edit", label: "Edit", onSelect: startEdit }]
       : []),
     {
       key: "delete",
@@ -145,7 +177,6 @@ export function useMessageBubbleState(
     imageOpen,
     setImageOpen,
     isOutgoing,
-    isSaving: editMutation.isPending,
     pendingScope: deleteMutation.isPending
       ? (deleteMutation.variables ?? null)
       : null,
@@ -154,10 +185,21 @@ export function useMessageBubbleState(
     swipeOffset,
     swipeDragging,
     bubbleHandlers: {
+      onPointerDown(event: PointerEvent<HTMLDivElement>) {
+        longPress.onPointerDown(event);
+      },
+      onPointerMove(event: PointerEvent<HTMLDivElement>) {
+        longPress.onPointerMove(event);
+      },
+      onPointerUp() {
+        longPress.onPointerUp();
+      },
+      onPointerCancel() {
+        longPress.onPointerCancel();
+      },
       onTouchStart(event: TouchEvent<HTMLDivElement>) {
-        longPress.onTouchStart(event);
         swipeOrigin.current = null;
-        if (!actions.reply || event.touches.length !== 1) return;
+        if (selecting || !actions.reply || event.touches.length !== 1) return;
         if (blocksSwipe(event.target)) return;
         const touch = event.touches[0];
         if (!touch) return;
@@ -168,7 +210,6 @@ export function useMessageBubbleState(
         };
       },
       onTouchMove(event: TouchEvent<HTMLDivElement>) {
-        longPress.onTouchMove(event);
         const origin = swipeOrigin.current;
         const touch = event.touches[0];
         if (!origin || !touch || event.touches.length !== 1) return;
@@ -183,10 +224,11 @@ export function useMessageBubbleState(
         setOffset(Math.min(swipeMax, Math.max(0, dx)));
       },
       onTouchEnd() {
-        longPress.onTouchEnd();
         const offset = swipeOffsetRef.current;
         const shouldReply =
-          swipeOrigin.current?.locked === "x" && offset >= swipeThreshold;
+          !selecting &&
+          swipeOrigin.current?.locked === "x" &&
+          offset >= swipeThreshold;
         swipeOrigin.current = null;
         if (offset > 8) suppressNextClick();
         setSwipeDragging(false);
@@ -194,7 +236,6 @@ export function useMessageBubbleState(
         if (shouldReply) startReply();
       },
       onTouchCancel() {
-        longPress.onTouchCancel();
         swipeOrigin.current = null;
         setSwipeDragging(false);
         setOffset(0);
@@ -203,12 +244,6 @@ export function useMessageBubbleState(
     },
     items,
     startReply,
-    saveEdit(text: string) {
-      editMutation.mutate(text, { onSuccess: () => setEditing(false) });
-    },
-    cancelEdit() {
-      setEditing(false);
-    },
     removeMessage(scope: MessageDeleteScope) {
       if (deleteMutation.isPending) return;
       deleteMutation.mutate(scope, { onSuccess: () => setDeleteOpen(false) });

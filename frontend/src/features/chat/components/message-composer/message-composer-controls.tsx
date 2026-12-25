@@ -4,6 +4,7 @@ import {
   type RefObject,
 } from "react";
 import {
+  Check,
   ImagePlus,
   LoaderCircle,
   Mic,
@@ -29,6 +30,9 @@ type MessageComposerInputProps = {
   isPreparingRecording: boolean;
   isSending: boolean;
   isSendingImage: boolean;
+  isEditing?: boolean;
+  canSaveEdit?: boolean;
+  isSavingEdit?: boolean;
   onDraftChange: (value: string) => void;
   onKeyDown: KeyboardEventHandler<HTMLTextAreaElement>;
   onAttachImage: () => void;
@@ -43,6 +47,9 @@ export function MessageComposerInput({
   isPreparingRecording,
   isSending,
   isSendingImage,
+  isEditing = false,
+  canSaveEdit = false,
+  isSavingEdit = false,
   onDraftChange,
   onKeyDown,
   onAttachImage,
@@ -73,19 +80,21 @@ export function MessageComposerInput({
       <label htmlFor={inputId} className="sr-only">
         Message {conversationName}...
       </label>
-      <div className="flex shrink-0 items-end">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label="Attach image"
-          className="mb-0.5 size-9 rounded-xl text-foreground hover:bg-accent"
-          disabled={isSending || isSendingImage}
-          onClick={onAttachImage}
-        >
-          <ImagePlus aria-hidden="true" />
-        </Button>
-      </div>
+      {isEditing ? null : (
+        <div className="flex shrink-0 items-end">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Attach image"
+            className="mb-0.5 size-9 rounded-xl text-foreground hover:bg-accent"
+            disabled={isSending || isSendingImage}
+            onClick={onAttachImage}
+          >
+            <ImagePlus aria-hidden="true" />
+          </Button>
+        </div>
+      )}
       <div className="flex min-w-0 flex-1 items-end">
         <Textarea
           dir="auto"
@@ -96,13 +105,30 @@ export function MessageComposerInput({
           onKeyDown={onKeyDown}
           placeholder="Message..."
           autoComplete="off"
-          enterKeyHint="send"
+          enterKeyHint={isEditing ? "done" : "send"}
+          maxLength={isEditing ? 2000 : undefined}
+          disabled={isSavingEdit}
           rows={1}
           className="min-h-10 max-h-32 min-w-0 flex-1 resize-none rounded-xl border-0 bg-transparent px-3 py-2 text-foreground shadow-none placeholder:text-muted-foreground focus-visible:outline-none"
         />
       </div>
       <div className="flex shrink-0 items-end">
-        {draft.trim().length > 0 && !isPreparingRecording ? (
+        {isEditing ? (
+          <Button
+            type="submit"
+            size="icon"
+            aria-label="Save"
+            disabled={!canSaveEdit || isSavingEdit}
+            aria-busy={isSavingEdit}
+            className={cn(sendActionClassName, "mb-0.5 mr-0.5 size-9 shrink-0")}
+          >
+            {isSavingEdit ? (
+              <LoaderCircle aria-hidden="true" className="animate-spin" />
+            ) : (
+              <Check aria-hidden="true" />
+            )}
+          </Button>
+        ) : draft.trim().length > 0 && !isPreparingRecording ? (
           <Button
             type="submit"
             size="icon"

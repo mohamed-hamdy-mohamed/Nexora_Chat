@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Copy, Forward, Reply, Trash2, X } from "lucide-react";
 import { Link } from "react-router";
 import { CallHeaderButtons } from "@/features/calls/components/call-header-buttons";
 import { UserInfoView } from "@/features/users";
@@ -17,11 +17,25 @@ import {
 } from "../conversation-actions";
 import { GroupChatIdentity } from "../group";
 
-type ChatHeaderProps = {
-  conversation: ConversationListItem;
+export type ChatSelectionBar = {
+  count: number;
+  showReply: boolean;
+  showCopy: boolean;
+  showForward: boolean;
+  showDelete: boolean;
+  onClose: () => void;
+  onReply: () => void;
+  onCopy: () => void;
+  onForward: () => void;
+  onDelete: () => void;
 };
 
-export function ChatHeader({ conversation }: ChatHeaderProps) {
+type ChatHeaderProps = {
+  conversation: ConversationListItem;
+  selection?: ChatSelectionBar | null;
+};
+
+export function ChatHeader({ conversation, selection = null }: ChatHeaderProps) {
   const title = conversationTitle(conversation);
   const [infoOpen, setInfoOpen] = useState(false);
   const isDesktop = useMediaQuery("(min-width: 48rem)");
@@ -32,6 +46,78 @@ export function ChatHeader({ conversation }: ChatHeaderProps) {
     conversation.type === "group" ? conversation.members : undefined,
   );
   const formerMember = isFormerGroupMember(conversation);
+
+  if (selection) {
+    return (
+      <header
+        data-slot="chat-header"
+        className="flex shrink-0 items-center gap-2 border-b border-white/10 bg-header-surface px-2 pt-[env(safe-area-inset-top)] sm:gap-3 sm:px-4"
+      >
+        <div className="flex min-h-14 w-full items-center gap-1 sm:gap-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="shrink-0 text-header-foreground hover:bg-white/10"
+            aria-label="Cancel selection"
+            onClick={selection.onClose}
+          >
+            <X aria-hidden="true" />
+          </Button>
+          <p className="min-w-0 flex-1 truncate font-heading text-sm font-semibold text-header-foreground">
+            {selection.count} selected
+          </p>
+          {selection.showReply ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="shrink-0 text-header-foreground hover:bg-white/10"
+              aria-label="Reply"
+              title="Reply"
+              onClick={selection.onReply}
+            >
+              <Reply aria-hidden="true" />
+            </Button>
+          ) : null}
+          {selection.showCopy ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="shrink-0 text-header-foreground hover:bg-white/10"
+              aria-label="Copy"
+              title="Copy"
+              onClick={selection.onCopy}
+            >
+              <Copy aria-hidden="true" />
+            </Button>
+          ) : null}
+          {selection.showForward ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="shrink-0 text-header-foreground hover:bg-white/10"
+              aria-label="Forward"
+              title="Forward"
+              onClick={selection.onForward}
+            >
+              <Forward aria-hidden="true" />
+            </Button>
+          ) : null}
+          {selection.showDelete ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="shrink-0 text-header-foreground hover:bg-white/10"
+              aria-label="Delete"
+              title="Delete"
+              onClick={selection.onDelete}
+            >
+              <Trash2 aria-hidden="true" />
+            </Button>
+          ) : null}
+        </div>
+      </header>
+    );
+  }
 
   return (
     <header

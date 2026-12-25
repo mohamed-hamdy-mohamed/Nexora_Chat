@@ -1,6 +1,7 @@
+import { useEffect, useState } from "react";
 import { conversationTitle } from "../../lib/conversations";
 import type { ChatMessage, ConversationListItem } from "../../types";
-import { ChatHeader } from "./chat-header";
+import { ChatHeader, type ChatSelectionBar } from "./chat-header";
 import { MessageComposer } from "../message-composer";
 import { MessageList } from "../message-list";
 
@@ -49,12 +50,17 @@ export function ChatThread({
   sendMessageError,
 }: ChatThreadProps) {
   const title = conversationTitle(conversation);
+  const [selection, setSelection] = useState<ChatSelectionBar | null>(null);
   const formerMemberStatus =
     conversation.type === "group" &&
     (conversation.membershipStatus === "left" ||
       conversation.membershipStatus === "removed")
       ? conversation.membershipStatus
       : null;
+
+  useEffect(() => {
+    setSelection(null);
+  }, [conversation.id]);
 
   return (
     <section
@@ -66,7 +72,7 @@ export function ChatThread({
       }
       className="chat-wallpaper flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
     >
-      <ChatHeader conversation={conversation} />
+      <ChatHeader conversation={conversation} selection={selection} />
       <MessageList
         conversation={conversation}
         messages={messages}
@@ -77,6 +83,7 @@ export function ChatThread({
         hasMore={hasMoreMessages}
         isLoadingMore={isLoadingMoreMessages}
         onLoadMore={onLoadMoreMessages}
+        onSelectionChange={setSelection}
       />
       {formerMemberStatus ? (
         <FormerMemberNotice status={formerMemberStatus} />

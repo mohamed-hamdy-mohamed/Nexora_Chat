@@ -6,16 +6,20 @@ import {
   type ChangeEvent,
   type FormEvent,
   type KeyboardEvent,
+  type ReactNode,
 } from "react";
-import { LoaderCircle, Send, X } from "lucide-react";
+import { LoaderCircle, Pencil, Send, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button, Textarea } from "@/shared/components";
 import { useMessageComposerDraft } from "../../hooks/use-message-composer-draft";
 import { useVoiceRecording } from "../../hooks/use-voice-recording";
+import { useEditMessage } from "../message-bubble/hooks/use-message-mutations";
 import {
+  clearEditDraft,
   clearReplyDraft,
   getReplyDraft,
   replySnippetText,
+  useEditDraft,
   useReplyDraft,
 } from "../../lib/reply-draft";
 import {
@@ -61,6 +65,9 @@ export function MessageComposer({
   const { draft, setDraft, handleDraftChange, stopTyping } =
     useMessageComposerDraft(conversationId);
   const reply = useReplyDraft(conversationId);
+  const edit = useEditDraft(conversationId);
+  const editMutation = useEditMessage(conversationId, edit?.messageId ?? "");
+  const [editText, setEditText] = useState("");
   const recording = useVoiceRecording(async (blob, durationSec) => {
     const replyToId = getReplyDraft(conversationId)?.messageId;
     await onSendAudio(blob, durationSec, replyToId);
@@ -130,8 +137,29 @@ export function MessageComposer({
       .finally(() => setIsSendingImage(false));
   }
 
+  function cancelEdit() {
+    if (editMutation.isPending) return;
+    clearEditDraft(conversationId);
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (edit) {
+      const text = editText.trim();
+      if (
+        !text ||
+        text === edit.text ||
+        text.length > 2000 ||
+        editMutation.isPending
+      ) {
+        return;
+      }
+      stopTyping();
+      editMutation.mutate(text, {
+        onSuccess: () => clearEditDraft(conversationId),
+      });
+      return;
+    }
     if (
       recording.isRecording ||
       recording.recordedAudio ||
@@ -160,6 +188,12 @@ export function MessageComposer({
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Escape" && edit) {
+      event.preventDefault();
+      event.stopPropagation();
+      cancelEdit();
+      return;
+    }
     if (
       event.key === "Enter" &&
       !event.shiftKey &&
@@ -184,6 +218,36 @@ export function MessageComposer({
     textareaRef.current?.focus();
   }, [reply]);
 
+  useEffect(() => {
+    if (!edit) {
+      setEditText("");
+      return;
+    }
+    stopTyping();
+    if (imagePreviewUrlRef.current) {
+      URL.revokeObjectURL(imagePreviewUrlRef.current);
+      imagePreviewUrlRef.current = null;
+    }
+    setSelectedImage(null);
+    setImageCaption("");
+    setEditText(edit.text);
+    const frame = requestAnimationFrame(() => {
+      const node = textareaRef.current;
+      if (!node) return;
+      node.focus();
+      const end = node.value.length;
+      node.setSelectionRange(end, end);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [edit]);
+
+  useEffect(
+    () => () => {
+      clearEditDraft(conversationId);
+    },
+    [conversationId],
+  );
+
   return (
     <form
       data-slot="message-composer"
@@ -192,53 +256,53 @@ export function MessageComposer({
       aria-busy={
         recording.isPreparingRecording ||
         recording.isSendingAudio ||
-        isSendingImage
+        isSendingImage ||
+        editMutation.isPending
       }
       onSubmit={handleSubmit}
       onKeyDown={(event) => {
-        if (event.key !== "Escape" || !reply) return;
+        if (event.key !== "Escape") return;
+        if (edit) {
+          event.preventDefault();
+          cancelEdit();
+          return;
+        }
+        if (!reply) return;
         event.preventDefault();
         clearReplyDraft(conversationId);
       }}
     >
-      {reply ? (
-        <div className="mb-1 flex items-center gap-2 rounded-xl bg-composer px-2 py-2 text-composer-foreground shadow-xl">
-          <span
-            aria-hidden="true"
-            className="w-1 self-stretch rounded-full bg-accent"
-          />
-          <div className="min-w-0 flex-1">
-            <p
-              dir="auto"
-              className="truncate text-xs font-semibold text-accent"
-            >
-              {reply.senderName}
-            </p>
-            <p
-              dir="auto"
-              className="line-clamp-2 text-xs break-words text-muted-foreground"
-            >
-              {replySnippetText(reply.type, reply.snippet)}
-            </p>
-          </div>
-          {reply.imageUrl ? (
-            <img
-              src={reply.imageUrl}
-              alt=""
-              className="size-10 shrink-0 rounded-md object-cover"
+      {edit ? (
+        <ComposerPreviewBar
+          title="Edit message"
+          preview={edit.text}
+          previewClassName="truncate"
+          leading={
+            <Pencil
+              aria-hidden="true"
+              className="size-4 shrink-0 text-accent"
             />
-          ) : null}
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label="Cancel reply"
-            className="size-8 shrink-0 rounded-full text-muted-foreground hover:bg-accent"
-            onClick={() => clearReplyDraft(conversationId)}
-          >
-            <X aria-hidden="true" />
-          </Button>
-        </div>
+          }
+          cancelLabel="Cancel edit"
+          onCancel={cancelEdit}
+        />
+      ) : reply ? (
+        <ComposerPreviewBar
+          title={reply.senderName}
+          preview={replySnippetText(reply.type, reply.snippet)}
+          previewClassName="line-clamp-2"
+          trailing={
+            reply.imageUrl ? (
+              <img
+                src={reply.imageUrl}
+                alt=""
+                className="size-10 shrink-0 rounded-md object-cover"
+              />
+            ) : null
+          }
+          cancelLabel="Cancel reply"
+          onCancel={() => clearReplyDraft(conversationId)}
+        />
       ) : null}
       <input
         ref={imageInputRef}
@@ -297,17 +361,24 @@ export function MessageComposer({
               )}
             </Button>
           </div>
-        ) : recording.isRecording || recording.recordedAudio ? (
+        ) : !edit && (recording.isRecording || recording.recordedAudio) ? (
           <VoiceMessageControls recording={recording} isSending={isSending} />
         ) : (
           <MessageComposerInput
             conversationName={conversationName}
             inputId={inputId}
-            draft={draft}
+            draft={edit ? editText : draft}
             isPreparingRecording={recording.isPreparingRecording}
             isSending={isSending}
             isSendingImage={isSendingImage}
-            onDraftChange={handleDraftChange}
+            isEditing={Boolean(edit)}
+            canSaveEdit={
+              Boolean(edit) &&
+              editText.trim().length >= 1 &&
+              editText.trim() !== edit?.text
+            }
+            isSavingEdit={editMutation.isPending}
+            onDraftChange={edit ? setEditText : handleDraftChange}
             onKeyDown={handleKeyDown}
             onAttachImage={() => imageInputRef.current?.click()}
             onStartRecording={() => void recording.startRecording()}
@@ -340,5 +411,57 @@ export function MessageComposer({
         </p>
       ) : null}
     </form>
+  );
+}
+
+function ComposerPreviewBar({
+  title,
+  preview,
+  previewClassName,
+  leading,
+  trailing,
+  cancelLabel,
+  onCancel,
+}: {
+  title: string;
+  preview: string;
+  previewClassName: string;
+  leading?: ReactNode;
+  trailing?: ReactNode;
+  cancelLabel: string;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="mb-1 flex items-center gap-2 rounded-xl border-s-4 border-accent bg-composer px-2 py-2 text-start text-composer-foreground shadow-xl">
+      {leading}
+      <div className="min-w-0 flex-1">
+        <p
+          dir="auto"
+          className="truncate text-start text-xs font-semibold text-accent"
+        >
+          {title}
+        </p>
+        <p
+          dir="auto"
+          className={cn(
+            "text-start text-xs break-words text-muted-foreground",
+            previewClassName,
+          )}
+        >
+          {preview}
+        </p>
+      </div>
+      {trailing}
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label={cancelLabel}
+        className="size-8 shrink-0 rounded-full text-muted-foreground hover:bg-accent"
+        onClick={onCancel}
+      >
+        <X aria-hidden="true" />
+      </Button>
+    </div>
   );
 }

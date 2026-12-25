@@ -73,8 +73,10 @@ function ReplyQuote({
     <button
       type="button"
       className={cn(
-        "mb-1 flex w-full min-w-0 gap-2 rounded-lg px-2 py-1 text-left",
-        isOutgoing ? "bg-white/15" : "bg-foreground/5",
+        "mb-1 flex w-full min-w-0 rounded-lg border-s-4 px-2 py-1 text-start",
+        isOutgoing
+          ? "border-white bg-white/15"
+          : "border-accent bg-foreground/5",
       )}
       aria-label={
         reply.deleted
@@ -83,18 +85,11 @@ function ReplyQuote({
       }
       onClick={onOpen}
     >
-      <span
-        aria-hidden="true"
-        className={cn(
-          "w-1 shrink-0 rounded-full",
-          isOutgoing ? "bg-white" : "bg-accent",
-        )}
-      />
       <span className="min-w-0">
         <span
           dir="auto"
           className={cn(
-            "block truncate text-xs font-semibold",
+            "block truncate text-start text-xs font-semibold",
             isOutgoing ? "text-white" : "text-accent",
           )}
         >
@@ -103,7 +98,7 @@ function ReplyQuote({
         <span
           dir="auto"
           className={cn(
-            "line-clamp-2 text-xs break-words",
+            "line-clamp-2 text-start text-xs break-words",
             reply.deleted && "italic",
             isOutgoing ? "text-white/75" : "text-muted-foreground",
           )}
@@ -127,7 +122,10 @@ function MessageBody({
   switch (message.type) {
     case "text":
       return (
-        <p className="text-message break-words whitespace-pre-wrap">
+        <p
+          dir="auto"
+          className="text-message text-start break-words whitespace-pre-wrap"
+        >
           {message.body}
         </p>
       );
@@ -159,7 +157,10 @@ function MessageBody({
             />
           </button>
           {message.body ? (
-            <p className="text-message mt-2 break-words whitespace-pre-wrap">
+            <p
+              dir="auto"
+              className="text-message mt-2 text-start break-words whitespace-pre-wrap"
+            >
               {message.body}
             </p>
           ) : null}

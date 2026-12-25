@@ -1,12 +1,32 @@
-import { useEffect, useRef, type MouseEvent, type TouchEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  type MouseEvent,
+  type PointerEvent,
+} from "react";
 
-const longPressMs = 500;
+const longPressMs = 450;
+const moveCancelPx = 10;
+
+function isTouchPointer(pointerType: string) {
+  return pointerType === "touch" || pointerType === "pen";
+}
 
 export function useLongPress(enabled: boolean, onLongPress: () => void) {
   const timerRef = useRef<number | null>(null);
   const originRef = useRef<{ x: number; y: number } | null>(null);
   const onLongPressRef = useRef(onLongPress);
   const enabledRef = useRef(enabled);
+  const scrollTargetRef = useRef<HTMLElement | null>(null);
+  const cancelledByMoveRef = useRef(false);
+  const firedRef = useRef(false);
+
+  function detachScrollListener() {
+    const scrollTarget = scrollTargetRef.current;
+    if (!scrollTarget) return;
+    scrollTarget.removeEventListener("scroll", clearTimer);
+    scrollTargetRef.current = null;
+  }
 
   function clearTimer() {
     if (timerRef.current != null) {
@@ -14,6 +34,7 @@ export function useLongPress(enabled: boolean, onLongPress: () => void) {
       timerRef.current = null;
     }
     originRef.current = null;
+    detachScrollListener();
   }
 
   function suppressNextClick() {
@@ -31,6 +52,15 @@ export function useLongPress(enabled: boolean, onLongPress: () => void) {
     }, 700);
   }
 
+  function fire() {
+    if (!enabledRef.current || firedRef.current) return;
+    firedRef.current = true;
+    cancelledByMoveRef.current = false;
+    clearTimer();
+    suppressNextClick();
+    onLongPressRef.current();
+  }
+
   useEffect(() => {
     onLongPressRef.current = onLongPress;
     enabledRef.current = enabled;
@@ -42,43 +72,46 @@ export function useLongPress(enabled: boolean, onLongPress: () => void) {
   }, [enabled]);
 
   return {
-    onTouchStart(event: TouchEvent<HTMLDivElement>) {
+    onPointerDown(event: PointerEvent<HTMLDivElement>) {
+      firedRef.current = false;
+      cancelledByMoveRef.current = false;
       clearTimer();
-      if (!enabledRef.current || event.touches.length !== 1) return;
-      const touch = event.touches[0];
-      if (!touch) return;
-      originRef.current = { x: touch.clientX, y: touch.clientY };
+      if (!enabledRef.current || !isTouchPointer(event.pointerType)) return;
+      originRef.current = { x: event.clientX, y: event.clientY };
+      const scroller = event.currentTarget.closest(
+        "[data-slot='message-list']",
+      );
+      if (scroller instanceof HTMLElement) {
+        scrollTargetRef.current = scroller;
+        scroller.addEventListener("scroll", clearTimer, { passive: true });
+      }
       timerRef.current = window.setTimeout(() => {
         timerRef.current = null;
-        originRef.current = null;
-        if (!enabledRef.current) return;
-        suppressNextClick();
-        onLongPressRef.current();
+        fire();
       }, longPressMs);
     },
-    onTouchMove(event: TouchEvent<HTMLDivElement>) {
+    onPointerMove(event: PointerEvent<HTMLDivElement>) {
       const origin = originRef.current;
-      const touch = event.touches[0];
-      if (!origin || !touch || event.touches.length !== 1) {
+      if (!origin) return;
+      if (
+        Math.hypot(event.clientX - origin.x, event.clientY - origin.y) >
+        moveCancelPx
+      ) {
+        cancelledByMoveRef.current = true;
+        clearTimer();
+      }
+    },
+    onPointerUp: clearTimer,
+    onPointerCancel: clearTimer,
+    onContextMenu(event: MouseEvent<HTMLDivElement>) {
+      const coarse = window.matchMedia("(pointer: coarse)").matches;
+      if (!coarse) return;
+      event.preventDefault();
+      if (!enabledRef.current || cancelledByMoveRef.current) {
         clearTimer();
         return;
       }
-      if (
-        Math.abs(touch.clientX - origin.x) > 10 ||
-        Math.abs(touch.clientY - origin.y) > 10
-      ) {
-        clearTimer();
-      }
-    },
-    onTouchEnd: clearTimer,
-    onTouchCancel: clearTimer,
-    onContextMenu(event: MouseEvent<HTMLDivElement>) {
-      if (!enabledRef.current) return;
-      if (!window.matchMedia("(pointer: coarse)").matches) return;
-      event.preventDefault();
-      clearTimer();
-      suppressNextClick();
-      onLongPressRef.current();
+      fire();
     },
   };
 }

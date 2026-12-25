@@ -63,6 +63,38 @@ export function useEditMessage(conversationId: string, messageId: string) {
   });
 }
 
+function applyDeletedMessage(
+  queryClient: QueryClient,
+  userId: string,
+  conversationId: string,
+  messageId: string,
+  scope: MessageDeleteScope,
+) {
+  if (scope === "me") {
+    removeMessageFromCache(queryClient, userId, conversationId, messageId);
+    return;
+  }
+
+  const existing = cachedMessage(
+    queryClient,
+    userId,
+    conversationId,
+    messageId,
+  );
+  if (existing) {
+    updateMessageInCache(
+      queryClient,
+      userId,
+      conversationId,
+      deletedMessageItem(existing),
+    );
+  }
+  patchRepliesTo(queryClient, userId, messageId, {
+    snippet: "",
+    deleted: true,
+  });
+}
+
 export function useDeleteMessage(conversationId: string, messageId: string) {
   const queryClient = useQueryClient();
   const { data: me } = useMe();
@@ -73,30 +105,49 @@ export function useDeleteMessage(conversationId: string, messageId: string) {
     onSuccess: (_result, scope) => {
       const userId = me?.id;
       if (!userId) return;
+      applyDeletedMessage(
+        queryClient,
+        userId,
+        conversationId,
+        messageId,
+        scope,
+      );
+      invalidateConversations(queryClient, userId);
+    },
+    onError: (error: unknown) => {
+      toast.error(getErrorMessage(error));
+    },
+  });
+}
 
-      if (scope === "me") {
-        removeMessageFromCache(queryClient, userId, conversationId, messageId);
-      } else {
-        const existing = cachedMessage(
+export function useDeleteMessages(conversationId: string) {
+  const queryClient = useQueryClient();
+  const { data: me } = useMe();
+
+  return useMutation({
+    mutationFn: async ({
+      messageIds,
+      scope,
+    }: {
+      messageIds: readonly string[];
+      scope: MessageDeleteScope;
+    }) => {
+      for (const messageId of messageIds) {
+        await deleteMessage(conversationId, messageId, scope);
+        const userId = me?.id;
+        if (!userId) continue;
+        applyDeletedMessage(
           queryClient,
           userId,
           conversationId,
           messageId,
+          scope,
         );
-        if (existing) {
-          updateMessageInCache(
-            queryClient,
-            userId,
-            conversationId,
-            deletedMessageItem(existing),
-          );
-        }
-        patchRepliesTo(queryClient, userId, messageId, {
-          snippet: "",
-          deleted: true,
-        });
       }
-
+    },
+    onSuccess: () => {
+      const userId = me?.id;
+      if (!userId) return;
       invalidateConversations(queryClient, userId);
     },
     onError: (error: unknown) => {

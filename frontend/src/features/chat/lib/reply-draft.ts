@@ -8,7 +8,13 @@ export type ReplyDraft = {
   imageUrl: string | null;
 };
 
+export type EditDraft = {
+  messageId: string;
+  text: string;
+};
+
 const drafts = new Map<string, ReplyDraft>();
+const edits = new Map<string, EditDraft>();
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -28,11 +34,27 @@ export function getReplyDraft(conversationId: string) {
 
 export function setReplyDraft(conversationId: string, draft: ReplyDraft) {
   drafts.set(conversationId, draft);
+  edits.delete(conversationId);
   emit();
 }
 
 export function clearReplyDraft(conversationId: string) {
   if (!drafts.delete(conversationId)) return;
+  emit();
+}
+
+export function getEditDraft(conversationId: string) {
+  return edits.get(conversationId) ?? null;
+}
+
+export function setEditDraft(conversationId: string, draft: EditDraft) {
+  edits.set(conversationId, draft);
+  drafts.delete(conversationId);
+  emit();
+}
+
+export function clearEditDraft(conversationId: string) {
+  if (!edits.delete(conversationId)) return;
   emit();
 }
 
@@ -51,6 +73,14 @@ export function useReplyDraft(conversationId: string) {
   return useSyncExternalStore(
     subscribe,
     () => drafts.get(conversationId) ?? null,
+    () => null,
+  );
+}
+
+export function useEditDraft(conversationId: string) {
+  return useSyncExternalStore(
+    subscribe,
+    () => edits.get(conversationId) ?? null,
     () => null,
   );
 }

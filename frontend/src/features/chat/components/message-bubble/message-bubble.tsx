@@ -1,4 +1,4 @@
-import { Reply } from "lucide-react";
+import { Check, Reply } from "lucide-react";
 import { initials } from "@/lib/initials";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/shared/components";
@@ -11,9 +11,11 @@ import { ImageLightbox } from "./image-lightbox";
 import { messageColumnClass, messageShellClass } from "./lib/message-classes";
 import { MessageActionsMenu } from "./message-actions-menu";
 import { MessageContent } from "./message-content";
-import { MessageEditor } from "./message-editor";
 import { MessageMeta } from "./message-meta";
 import { SystemMessage } from "./system-message";
+
+const touchMessageClass =
+  "pointer-coarse:select-none pointer-coarse:[-webkit-user-select:none] pointer-coarse:[-webkit-touch-callout:none] pointer-coarse:[-webkit-tap-highlight-color:transparent] pointer-coarse:[touch-action:manipulation]";
 
 type MessageBubbleProps = {
   message: ChatMessage;
@@ -24,6 +26,10 @@ type MessageBubbleProps = {
   readOnly?: boolean;
   replySenderName?: string | null;
   onJumpToMessage?: (messageId: string) => void;
+  selecting?: boolean;
+  selected?: boolean;
+  onEnterSelection?: () => void;
+  onToggleSelection?: () => void;
 };
 
 export function MessageBubble({
@@ -35,8 +41,17 @@ export function MessageBubble({
   readOnly = false,
   replySenderName = null,
   onJumpToMessage,
+  selecting = false,
+  selected = false,
+  onEnterSelection,
+  onToggleSelection,
 }: MessageBubbleProps) {
-  const state = useMessageBubbleState(message, { readOnly, senderLabel });
+  const state = useMessageBubbleState(message, {
+    readOnly,
+    senderLabel,
+    selecting,
+    onEnterSelection,
+  });
   if (message.type === "system") {
     return <SystemMessage body={message.body} messageId={message.id} />;
   }
@@ -44,15 +59,43 @@ export function MessageBubble({
   const isAudio = message.type === "audio";
   const isImage = message.type === "image";
   const isMedia = isAudio || isImage;
-  const interactive = !message.deleted && !state.editing;
+  const interactive = !message.deleted;
+  const canSelect = interactive;
 
   return (
     <li
       className={cn(
         "flex items-end gap-2",
+        touchMessageClass,
         state.isOutgoing ? "justify-end" : "justify-start",
+        selecting && canSelect && "cursor-pointer rounded-lg px-1 py-0.5",
+        selecting && selected && "bg-white/10",
       )}
+      aria-selected={selecting && canSelect ? selected : undefined}
+      onClickCapture={(event) => {
+        if (!selecting || !canSelect) return;
+        event.preventDefault();
+        event.stopPropagation();
+        onToggleSelection?.();
+      }}
+      onContextMenu={(event) => {
+        if (!window.matchMedia("(pointer: coarse)").matches) return;
+        event.preventDefault();
+      }}
     >
+      {selecting && canSelect ? (
+        <span
+          aria-hidden="true"
+          className={cn(
+            "mb-1.5 flex size-5 shrink-0 items-center justify-center rounded-full border",
+            selected
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-white/50 bg-transparent",
+          )}
+        >
+          {selected ? <Check className="size-3" /> : null}
+        </span>
+      ) : null}
       {!state.isOutgoing ? (
         <Avatar
           aria-hidden="true"
@@ -64,7 +107,7 @@ export function MessageBubble({
         />
       ) : null}
       <div
-        className={messageColumnClass(state.isOutgoing, isMedia, state.editing)}
+        className={messageColumnClass(state.isOutgoing, isMedia, false)}
       >
         {state.swipeOffset > 0 ? (
           <span
@@ -85,43 +128,30 @@ export function MessageBubble({
               : undefined,
             transition: state.swipeDragging ? "none" : "transform 150ms ease",
           }}
-          className={messageShellClass(
-            message.deleted,
-            state.isOutgoing,
-            isImage,
+          className={cn(
+            messageShellClass(message.deleted, state.isOutgoing, isImage),
+            touchMessageClass,
           )}
           {...(interactive ? state.bubbleHandlers : {})}
         >
-          {state.editing ? (
-            <MessageEditor
-              initialText={message.body}
-              image={isImage ? message.image : null}
-              isSaving={state.isSaving}
-              onSave={state.saveEdit}
-              onCancel={state.cancelEdit}
-            />
-          ) : (
-            <MessageContent
-              message={message}
-              isOutgoing={state.isOutgoing}
-              replySenderName={replySenderName}
-              onOpenImage={() => state.setImageOpen(true)}
-              onOpenReply={(messageId) => {
-                if (messageId) onJumpToMessage?.(messageId);
-              }}
-            />
-          )}
-          {!state.editing ? (
-            <MessageMeta
-              sentAt={message.sentAt}
-              senderLabel={senderLabel}
-              editedAt={message.editedAt}
-              deleted={message.deleted}
-              isOutgoing={state.isOutgoing}
-            />
-          ) : null}
+          <MessageContent
+            message={message}
+            isOutgoing={state.isOutgoing}
+            replySenderName={replySenderName}
+            onOpenImage={() => state.setImageOpen(true)}
+            onOpenReply={(messageId) => {
+              if (messageId) onJumpToMessage?.(messageId);
+            }}
+          />
+          <MessageMeta
+            sentAt={message.sentAt}
+            senderLabel={senderLabel}
+            editedAt={message.editedAt}
+            deleted={message.deleted}
+            isOutgoing={state.isOutgoing}
+          />
         </div>
-        {interactive && state.canReply ? (
+        {interactive && state.canReply && !selecting ? (
           <button
             type="button"
             aria-label="Reply"
@@ -137,7 +167,7 @@ export function MessageBubble({
             <Reply aria-hidden="true" className="size-4" />
           </button>
         ) : null}
-        {interactive ? (
+        {interactive && !selecting ? (
           <MessageActionsMenu
             open={state.menuOpen}
             onOpenChange={state.setMenuOpen}
