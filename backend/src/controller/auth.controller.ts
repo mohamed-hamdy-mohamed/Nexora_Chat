@@ -17,6 +17,7 @@ import {
 } from "../services/session.service.js";
 import { signSocketToken, verifyRefreshToken } from "../utils/token.js";
 import { sendWelcomeEmail } from "../services/email.service.js";
+import { env } from "../config/env.js";
 import {
   resendVerification,
   verifyEmailWithToken,
@@ -38,9 +39,15 @@ export const signup = async (
   try {
     const user = await register(username, email, password);
 
-    void sendWelcomeEmail(user).catch(logMailError);
+    if (!env.REQUIRE_EMAIL_VERIFICATION) {
+      void sendWelcomeEmail(user).catch(logMailError);
+    }
 
-    res.status(201).json({ message: "User created successfully.", user });
+    res.status(201).json({
+      message: "User created successfully.",
+      user,
+      emailVerificationRequired: env.REQUIRE_EMAIL_VERIFICATION,
+    });
   } catch (error) {
     next(error);
   }
@@ -81,7 +88,7 @@ export const refresh = async (
       throw new HttpError(401, "Unauthorized");
     }
     const tokens = await rotateSession(token, getMeta(req));
-    setAuthCookies(res, tokens, { remember: token.remember });
+    setAuthCookies(res, tokens, { remember: tokens.remember });
     res.status(204).end();
   } catch (error) {
     clearAuthCookies(res);
@@ -131,6 +138,7 @@ export const logoutAll = async (
   const userId = req.user!.id;
   try {
     await revokeAllSessions(userId);
+    clearAuthCookies(res);
     res.status(204).end();
   } catch (error) {
     next(error);
@@ -167,8 +175,6 @@ export const resetPassword = async (
   } catch (error) {
     next(error);
   }
-
-  res.status(201).json();
 };
 
 // Update Password

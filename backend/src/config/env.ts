@@ -21,7 +21,8 @@ export const env = {
   TURN_CREDENTIAL: required("TURN_CREDENTIAL"),
   ICE_SERVERS_URL: required("ICE_SERVERS_URL"),
 
-  BREVO_API_KEY: process.env.BREVO_API_KEY ?? "",
+  MAILJET_API_KEY: process.env.MAILJET_API_KEY ?? "",
+  MAILJET_SECRET_KEY: process.env.MAILJET_SECRET_KEY ?? "",
   EMAIL_FROM: process.env.EMAIL_FROM ?? "nexorachat0@gmail.com",
 
   VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY ?? "",
