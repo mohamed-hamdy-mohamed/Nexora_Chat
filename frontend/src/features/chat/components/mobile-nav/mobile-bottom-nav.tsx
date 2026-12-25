@@ -16,7 +16,13 @@ const tabs: {
   end: boolean;
   icon: LucideIcon | "avatar";
 }[] = [
-  { id: "chats", label: "Chats", to: paths.home, end: true, icon: MessageSquare },
+  {
+    id: "chats",
+    label: "Chats",
+    to: paths.home,
+    end: true,
+    icon: MessageSquare,
+  },
   { id: "you", label: "You", to: paths.settings, end: true, icon: "avatar" },
 ];
 
@@ -66,7 +72,7 @@ export function MobileBottomNav() {
                     className="size-7 border-transparent bg-primary text-[0.5625rem] text-primary-foreground"
                   />
                 ) : (
-                  <tab.icon aria-hidden="true" className="size-7" />
+                  <tab.icon aria-hidden="true" className="size-6" />
                 )}
                 {tab.id === "chats" && unread > 0 ? (
                   <span
