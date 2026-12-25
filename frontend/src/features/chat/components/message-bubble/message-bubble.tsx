@@ -13,6 +13,7 @@ import { MessageActionsMenu } from "./message-actions-menu";
 import { MessageContent } from "./message-content";
 import { MessageMeta } from "./message-meta";
 import { SystemMessage } from "./system-message";
+import { TouchMessageMenu } from "./touch-message-menu";
 
 const touchMessageClass =
   "pointer-coarse:select-none pointer-coarse:[-webkit-user-select:none] pointer-coarse:[-webkit-touch-callout:none] pointer-coarse:[-webkit-tap-highlight-color:transparent] pointer-coarse:[touch-action:manipulation]";
@@ -106,9 +107,7 @@ export function MessageBubble({
           className="mb-0.5 size-7 border-white/30 bg-secondary text-[0.625rem]"
         />
       ) : null}
-      <div
-        className={messageColumnClass(state.isOutgoing, isMedia, false)}
-      >
+      <div className={messageColumnClass(state.isOutgoing, isMedia, false)}>
         {state.swipeOffset > 0 ? (
           <span
             aria-hidden="true"
@@ -168,13 +167,22 @@ export function MessageBubble({
           </button>
         ) : null}
         {interactive && !selecting ? (
-          <MessageActionsMenu
-            open={state.menuOpen}
-            onOpenChange={state.setMenuOpen}
-            anchor={state.bubbleRef}
-            isOutgoing={state.isOutgoing}
-            items={state.items}
-          />
+          <>
+            <MessageActionsMenu
+              open={state.menuOpen}
+              onOpenChange={state.setMenuOpen}
+              anchor={state.bubbleRef}
+              isOutgoing={state.isOutgoing}
+              items={state.items}
+            />
+            <TouchMessageMenu
+              open={state.touchMenuOpen}
+              onOpenChange={state.setTouchMenuOpen}
+              anchor={state.bubbleRef}
+              isOutgoing={state.isOutgoing}
+              items={state.touchItems}
+            />
+          </>
         ) : null}
         {seenBy.length > 0 && isGroup ? (
           <div

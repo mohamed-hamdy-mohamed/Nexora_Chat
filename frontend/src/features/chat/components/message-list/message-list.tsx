@@ -10,7 +10,10 @@ import { MessageBubble } from "../message-bubble";
 import { DeleteMessageDialog } from "../message-bubble/delete-message-dialog";
 import { ForwardDialog } from "../message-bubble/forward-dialog";
 import { useDeleteMessages } from "../message-bubble/hooks/use-message-mutations";
-import { getMessageActions } from "../message-bubble/lib/message-actions";
+import {
+  copyPlainText,
+  getMessageActions,
+} from "../message-bubble/lib/message-actions";
 import type { BubbleMessage } from "../message-bubble/message-content";
 import type { ChatSelectionBar } from "../chat-thread/chat-header";
 import { MessageDateSeparator } from "./message-date-separator";
@@ -46,7 +49,8 @@ function isSelectableMessage(
 
 async function copyText(text: string) {
   try {
-    await navigator.clipboard.writeText(text);
+    await copyPlainText(text);
+    toast.success("Copied");
   } catch {
     toast.error("Couldn't copy that message.");
   }

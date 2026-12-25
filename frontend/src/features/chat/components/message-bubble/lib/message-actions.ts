@@ -25,3 +25,35 @@ export function getMessageActions(
       isOutgoing && withinWindow(message.sentAt, deleteForEveryoneWindowMs),
   };
 }
+
+export function canCopyVisibleText(message: ChatMessage) {
+  if (message.deleted) return false;
+  if (message.type === "text") return message.body.length > 0;
+  return message.type === "image" && Boolean(message.body);
+}
+
+export async function copyPlainText(text: string) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch {
+      // Fall through to the textarea path when the clipboard API rejects.
+    }
+  }
+
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "");
+  textarea.setAttribute("aria-hidden", "true");
+  textarea.style.position = "fixed";
+  textarea.style.top = "0";
+  textarea.style.left = "-9999px";
+  document.body.appendChild(textarea);
+  textarea.focus();
+  textarea.select();
+  textarea.setSelectionRange(0, textarea.value.length);
+  const copied = document.execCommand("copy");
+  document.body.removeChild(textarea);
+  if (!copied) throw new Error("copy failed");
+}

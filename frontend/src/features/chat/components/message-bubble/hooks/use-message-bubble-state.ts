@@ -1,10 +1,12 @@
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
   type PointerEvent,
   type TouchEvent,
 } from "react";
+import { Copy, Forward, ListChecks, Pencil, Reply, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import type { ChatMessage } from "../../../types";
 import {
@@ -14,8 +16,13 @@ import {
   setReplyDraft,
   useEditDraft,
 } from "../../../lib/reply-draft";
-import { getMessageActions } from "../lib/message-actions";
+import {
+  canCopyVisibleText,
+  copyPlainText,
+  getMessageActions,
+} from "../lib/message-actions";
 import type { MessageActionItem } from "../message-actions-menu";
+import type { TouchMessageAction } from "../touch-message-menu";
 import { useLongPress } from "./use-long-press";
 import {
   useDeleteMessage,
@@ -27,9 +34,12 @@ const swipeMax = 72;
 
 async function copyMessage(text: string) {
   try {
-    await navigator.clipboard.writeText(text);
+    await copyPlainText(text);
+    toast.success("Copied");
+    return true;
   } catch {
     toast.error("Couldn't copy that message.");
+    return false;
   }
 }
 
@@ -73,6 +83,7 @@ export function useMessageBubbleState(
 ) {
   const bubbleRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [touchMenuOpen, setTouchMenuOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [forwardOpen, setForwardOpen] = useState(false);
   const [imageOpen, setImageOpen] = useState(false);
@@ -89,13 +100,14 @@ export function useMessageBubbleState(
   const actions = getMessageActions(message, { isOutgoing, readOnly });
   const editDraft = useEditDraft(message.conversationId);
   const editing = editDraft?.messageId === message.id;
+  const closeTouchMenu = useCallback(() => setTouchMenuOpen(false), []);
   const longPress = useLongPress(
     message.type !== "system" &&
       !message.deleted &&
       !editing &&
       !selecting &&
-      Boolean(onEnterSelection),
-    () => onEnterSelection?.(),
+      !touchMenuOpen,
+    () => setTouchMenuOpen(true),
   );
 
   function setOffset(value: number) {
@@ -125,6 +137,7 @@ export function useMessageBubbleState(
   useEffect(() => {
     if (!message.deleted) return;
     setMenuOpen(false);
+    setTouchMenuOpen(false);
     setDeleteOpen(false);
     setForwardOpen(false);
     if (getEditDraft(message.conversationId)?.messageId === message.id) {
@@ -165,10 +178,100 @@ export function useMessageBubbleState(
     },
   ];
 
+  const visibleText = message.type === "system" ? "" : message.body;
+  const touchItems: TouchMessageAction[] = [
+    ...(actions.reply
+      ? [
+          {
+            key: "reply",
+            label: "Reply",
+            icon: Reply,
+            onSelect: () => {
+              closeTouchMenu();
+              startReply();
+            },
+          },
+        ]
+      : []),
+    ...(actions.forward
+      ? [
+          {
+            key: "forward",
+            label: "Forward",
+            icon: Forward,
+            onSelect: () => {
+              closeTouchMenu();
+              setForwardOpen(true);
+            },
+          },
+        ]
+      : []),
+    ...(canCopyVisibleText(message)
+      ? [
+          {
+            key: "copy",
+            label: "Copy",
+            icon: Copy,
+            onSelect: () => {
+              void copyMessage(visibleText).then((copied) => {
+                if (copied) closeTouchMenu();
+              });
+            },
+          },
+        ]
+      : []),
+    ...(actions.edit && !message.deleted
+      ? [
+          {
+            key: "edit",
+            label: "Edit",
+            icon: Pencil,
+            onSelect: () => {
+              closeTouchMenu();
+              startEdit();
+            },
+          },
+        ]
+      : []),
+    ...(onEnterSelection
+      ? [
+          {
+            key: "select",
+            label: "Select",
+            icon: ListChecks,
+            onSelect: () => {
+              const current = window.history.state;
+              if (current?.chatMessageTouchMenu) {
+                const next = { ...current };
+                delete next.chatMessageTouchMenu;
+                window.history.replaceState(next, "");
+              }
+              closeTouchMenu();
+              onEnterSelection();
+            },
+          },
+        ]
+      : []),
+    {
+      key: "delete",
+      label: "Delete",
+      icon: Trash2,
+      danger: true,
+      dividerBefore: true,
+      onSelect: () => {
+        closeTouchMenu();
+        setDeleteOpen(true);
+      },
+    },
+  ];
+
   return {
     bubbleRef,
     menuOpen,
     setMenuOpen,
+    touchMenuOpen,
+    setTouchMenuOpen: closeTouchMenu,
+    touchItems,
     editing,
     deleteOpen,
     setDeleteOpen,
