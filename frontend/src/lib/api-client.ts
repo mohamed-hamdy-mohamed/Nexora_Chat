@@ -68,6 +68,55 @@ function readRefreshStatus(error: unknown): number | undefined {
   return axios.isAxiosError(error) ? error.response?.status : undefined;
 }
 
+function readRetryAfterSeconds(error: AxiosError): number | undefined {
+  const headers = error.response?.headers;
+  if (!headers) return undefined;
+
+  const raw =
+    typeof headers.get === "function"
+      ? headers.get("retry-after")
+      : headers["retry-after"];
+  if (raw == null || raw === "") return undefined;
+
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  const asString = String(value).trim();
+  if (!asString) return undefined;
+
+  if (/^\d+$/.test(asString)) {
+    return Number(asString);
+  }
+
+  const dateMs = Date.parse(asString);
+  if (Number.isNaN(dateMs)) return undefined;
+  return Math.max(0, Math.ceil((dateMs - Date.now()) / 1000));
+}
+
+function retryAfterSuffix(seconds: number): string {
+  if (seconds > 90) {
+    const minutes = Math.max(1, Math.ceil(seconds / 60));
+    return minutes === 1
+      ? "Try again in 1 minute"
+      : `Try again in ${minutes} minutes`;
+  }
+
+  return seconds === 1
+    ? "Try again in 1 second"
+    : `Try again in ${seconds} seconds`;
+}
+
+function appendRetryAfterMessage(error: AxiosError): void {
+  const seconds = readRetryAfterSeconds(error);
+  if (seconds === undefined) return;
+
+  const data = error.response?.data;
+  if (!data || typeof data !== "object" || Array.isArray(data)) return;
+
+  const record = data as Record<string, unknown>;
+  if (typeof record.message !== "string" || !record.message.trim()) return;
+
+  record.message = `${record.message.trim()} ${retryAfterSuffix(seconds)}`;
+}
+
 async function postRefreshWithRetry(): Promise<void> {
   let attempt = 0;
 
@@ -106,6 +155,12 @@ apiClient.interceptors.response.use(
   async (error: AxiosError) => {
     // A rejected password or reset link is a 400. Never refresh or sign out.
     if (error.response?.status === 400) throw error;
+
+    // Rate limits must never refresh or sign out.
+    if (error.response?.status === 429) {
+      appendRetryAfterMessage(error);
+      throw error;
+    }
 
     const config = error.config as RetriableConfig | undefined;
     const shouldRefresh =

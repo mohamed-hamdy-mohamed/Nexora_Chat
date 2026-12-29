@@ -1,5 +1,6 @@
 import type { FieldPath, FieldValues, UseFormSetError } from "react-hook-form";
 import {
+  getErrorMessage,
   isUnauthorized,
   readAxiosError,
   readFieldErrors,
@@ -59,6 +60,12 @@ export function applyAuthFieldErrors<T extends FieldValues>(
   }
   if (failure.type === "network") {
     return networkMessage;
+  }
+  if (
+    failure.type === "response" &&
+    (failure.status === 400 || failure.status === 429)
+  ) {
+    return getErrorMessage(error);
   }
   return fallbackMessage;
 }
