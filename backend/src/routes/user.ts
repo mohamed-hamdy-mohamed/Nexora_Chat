@@ -9,15 +9,25 @@ import {
 } from "../controller/user.controller.js";
 import { searchUserValidation } from "../validator/user.js";
 import { saveAvatarValidation } from "../validator/message.js";
+import {
+  searchLimiter,
+  uploadSignatureLimiter,
+} from "../middleware/rate-limit.js";
 
 const router = express.Router();
 
 router.use(isAuth);
 // Search User
-router.get("/search", searchUserValidation, authValidate, search);
+router.get(
+  "/search",
+  searchLimiter,
+  searchUserValidation,
+  authValidate,
+  search,
+);
 
 // Post User Avatar
-router.post("/me/avatar-signature", createUserAvatar);
+router.post("/me/avatar-signature", uploadSignatureLimiter, createUserAvatar);
 
 // Change User Avatar
 router.put("/me/avatar", saveAvatarValidation, authValidate, saveAvatar);

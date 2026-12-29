@@ -10,6 +10,7 @@ import {
 } from "../services/presence.service.js";
 import { registerTypingHandlers } from "./typing.js";
 import { registerCallHandlers } from "./call.js";
+import { createEventLimiter } from "../utils/eventLimiter.js";
 
 const broadcastPresence = async (
   io: Server,
@@ -41,12 +42,14 @@ export const initSocket = (httpServer: HttpServer) => {
 
   socketServer.on("connection", (socket) => {
     const userId: string = socket.data.userId;
+    const allowVisibility = createEventLimiter(30, 60_000);
 
     // App Visibility
 
     socket.data.visible = false;
 
     socket.on("app:visibility", (visible: unknown) => {
+      if (!allowVisibility()) return;
       socket.data.visible = visible === true;
     });
 

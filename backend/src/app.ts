@@ -9,21 +9,28 @@ import pushRoutes from "./routes/push.js";
 
 import cookieParser from "cookie-parser";
 import { errorHandler, notFound } from "./middleware/errorhandler.js";
+import helmet from "helmet";
+import { apiLimiter } from "./middleware/rate-limit.js";
 
 const app = express();
 console.log("Allowed Origin:", process.env.CLIENT_URL);
+app.set("trust proxy", 2);
+
+app.use(helmet());
 app.use(
   cors({
     origin: process.env.CLIENT_URL,
     credentials: true,
+    exposedHeaders: ["Retry-After"],
   }),
 );
 
-app.use(express.json());
+app.use(express.json({ limit: "100kb" }));
 app.use(cookieParser());
 
 // used by the keep-alive ping (free Render instances sleep)
 app.get("/health", (_req, res) => res.status(200).send("ok"));
+app.get("/api", apiLimiter);
 
 // never let a proxy cache personalized API responses
 app.use("/api", (_req, res, next) => {

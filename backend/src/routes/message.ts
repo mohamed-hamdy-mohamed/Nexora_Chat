@@ -19,16 +19,28 @@ import {
   postMessage,
   removeMessage,
 } from "../controller/message.controller.js";
+import {
+  forwardLimiter,
+  sendMessageLimiter,
+  uploadSignatureLimiter,
+} from "../middleware/rate-limit.js";
 
 const router = express.Router({ mergeParams: true });
 
 router.get("/", listMessagesValidation, authValidate, getMessages);
 
-router.post("/", sendMessageValidation, authValidate, postMessage);
+router.post(
+  "/",
+  sendMessageLimiter,
+  sendMessageValidation,
+  authValidate,
+  postMessage,
+);
 
 // Post Audio
 router.post(
   "/audio-signature",
+  uploadSignatureLimiter,
   sendAudioValidation,
   authValidate,
   createAudioSignature,
@@ -37,6 +49,7 @@ router.post(
 // Post Image
 router.post(
   "/image-signature",
+  uploadSignatureLimiter,
   sendImageValidation,
   authValidate,
   createImageSignature,
@@ -52,6 +65,7 @@ router.delete(
 
 router.post(
   "/:messageId/forward",
+  forwardLimiter,
   forwardValidation,
   authValidate,
   forwardMessageToConversations,

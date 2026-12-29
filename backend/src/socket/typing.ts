@@ -2,11 +2,15 @@ import { isValidObjectId } from "mongoose";
 import { Socket } from "socket.io";
 import { emitToConversation } from "./emit.js";
 import { getMemberShip } from "../utils/memberShip.js";
+import { createEventLimiter } from "../utils/eventLimiter.js";
 
 export const registerTypingHandlers = (socket: Socket) => {
   const userId: string = socket.data.userId;
+  const allowTyping = createEventLimiter(20, 10_000);
 
   socket.on("typing", async (data) => {
+    if (!allowTyping()) return;
+
     const conversationId = data?.conversationId;
     const isTyping = data?.isTyping;
 

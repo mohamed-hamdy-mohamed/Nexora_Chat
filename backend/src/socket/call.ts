@@ -20,6 +20,7 @@ import { getMemberShip } from "../utils/memberShip.js";
 import { emitToConversation, emitToUser } from "./emit.js";
 import { getIO, userRoom } from "./io.js";
 import { createSystemMessage } from "../utils/system-message.js";
+import { createEventLimiter } from "../utils/eventLimiter.js";
 
 type Reply = { ok: boolean; callId?: string; error?: string };
 type CallInfo = Pick<
@@ -80,8 +81,13 @@ const finishCall = async (call: Call, reason: EndReason) => {
 
 export const registerCallHandlers = (socket: Socket) => {
   const userId: string = socket.data.userId;
+  const allowInvite = createEventLimiter(5, 60_000);
 
   socket.on("call:invite", async (data: unknown, ack?: unknown) => {
+    if (!allowInvite()) {
+      return answer(ack, { ok: false, error: "rate_limited" });
+    }
+
     try {
       const { conversationId, video } = (data ?? {}) as {
         conversationId?: unknown;

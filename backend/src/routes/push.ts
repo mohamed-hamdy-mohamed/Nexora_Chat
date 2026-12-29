@@ -12,11 +12,18 @@ import {
   pushUnsubscribeValidation,
 } from "../validator/push.js";
 import authValidate from "../middleware/validate.js";
+import { pushSubscribeLimiter } from "../middleware/rate-limit.js";
 
 // routes/push.ts
 router.use(isAuth);
 router.get("/public-key", publicKey);
-router.post("/subscribe", pushSubscriptionValidation, authValidate, subscribe);
+router.post(
+  "/subscribe",
+  pushSubscribeLimiter,
+  pushSubscriptionValidation,
+  authValidate,
+  subscribe,
+);
 router.delete(
   "/subscribe",
   pushUnsubscribeValidation,
