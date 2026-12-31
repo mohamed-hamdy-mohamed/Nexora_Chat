@@ -10,7 +10,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
-import { LoaderCircle, Pencil, Send, X } from "lucide-react";
+import { EyeOff, LoaderCircle, Pencil, Send, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button, Textarea } from "@/shared/components";
 import { useMessageComposerDraft } from "../../hooks/use-message-composer-draft";
@@ -584,10 +584,49 @@ export function MessageComposer({
         ? createPortal(
             <div
               role="status"
-              className="mx-auto my-3 max-w-[min(32rem,90%)] text-center text-xs text-muted-foreground"
+              aria-live="polite"
+              className="relative mx-auto my-3 w-[calc(100%-2rem)] max-w-[420px] rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-foreground"
             >
-              <p className="font-medium">Only you can see this</p>
-              <p className="mt-1 whitespace-pre-wrap">{ephemeralNotice}</p>
+              <div className="flex items-center gap-2 pr-7">
+                <EyeOff
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-muted-foreground"
+                />
+                <p className="font-medium">Only you can see this</p>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Dismiss notice"
+                className="absolute right-1.5 top-1.5 size-7 rounded-full text-muted-foreground hover:bg-accent"
+                onClick={() => setEphemeralNotice(null)}
+              >
+                <X aria-hidden="true" className="size-3.5" />
+              </Button>
+              <div className="mt-2 whitespace-pre-wrap text-start">
+                {ephemeralNotice.split("\n").map((line, index) => {
+                  const separatorIndex = line.indexOf(" - ");
+                  if (separatorIndex === -1) {
+                    return (
+                      <div key={`${index}-${line}`}>{line || "\u00A0"}</div>
+                    );
+                  }
+                  const command = line.slice(0, separatorIndex);
+                  const description = line.slice(separatorIndex + 3);
+                  return (
+                    <div key={`${index}-${line}`}>
+                      <span className="font-mono font-semibold text-foreground">
+                        {command}
+                      </span>
+                      <span className="text-muted-foreground">
+                        {" - "}
+                        {description}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>,
             ephemeralTarget,
           )
