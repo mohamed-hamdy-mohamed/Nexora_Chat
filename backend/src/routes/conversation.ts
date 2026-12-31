@@ -40,11 +40,23 @@ import {
   saveGroupAvatar,
   setGroupMemberRole,
 } from "../controller/group.controller.js";
+import { commandLimiter } from "../middleware/rate-limit.js";
+import { commandRules } from "../validator/command.js";
+import { runConversationCommand } from "../controller/command.controller.js";
 
 const router = express.Router();
 router.use(isAuth);
 
 router.use("/:id/messages", messageRoutes);
+
+router.post(
+  "/:id/commands",
+  isAuth,
+  commandLimiter,
+  commandRules,
+  authValidate,
+  runConversationCommand,
+);
 
 // Post Direct Conversation
 router.post(

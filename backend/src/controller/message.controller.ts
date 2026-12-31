@@ -15,6 +15,7 @@ import {
 } from "../services/upload.service.js";
 import { forwardMessage } from "../services/forward.service.js";
 import { notifyNewMessage } from "../services/notification.service.js";
+import { publishNewMessage } from "../services/publish.service.js";
 
 // POST /api/conversations/:id/messages
 export const postMessage = async (
@@ -38,8 +39,8 @@ export const postMessage = async (
     const message = await sendMessage(conversationId, currentUserId, payload, {
       replyToId,
     });
-    void emitToConversation(conversationId, "newMessage", message);
-    void notifyNewMessage(conversationId, message);
+    await publishNewMessage(conversationId, message);
+
     res.status(201).json({ message });
   } catch (error) {
     next(error);

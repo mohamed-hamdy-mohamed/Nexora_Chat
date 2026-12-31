@@ -79,3 +79,7 @@ export const forwardLimiter = make(MIN, 10, tooMany, { keyGenerator: userKey });
 export const pushSubscribeLimiter = make(HOUR, 20, tooMany, {
   keyGenerator: userKey,
 });
+
+export const commandLimiter = make(MIN, 20, "Too many commands. Slow down.", {
+  keyGenerator: userKey,
+});
