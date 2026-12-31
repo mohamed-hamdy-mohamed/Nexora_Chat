@@ -29,6 +29,7 @@ type MessageComposerInputProps = {
   draft: string;
   isPreparingRecording: boolean;
   isSending: boolean;
+  isCommandSending?: boolean;
   isSendingImage: boolean;
   isEditing?: boolean;
   canSaveEdit?: boolean;
@@ -46,6 +47,7 @@ export function MessageComposerInput({
   draft,
   isPreparingRecording,
   isSending,
+  isCommandSending = false,
   isSendingImage,
   isEditing = false,
   canSaveEdit = false,
@@ -133,7 +135,7 @@ export function MessageComposerInput({
             type="submit"
             size="icon"
             aria-label="Send message"
-            disabled={isSending || isSendingImage}
+            disabled={isSending || isCommandSending || isSendingImage}
             className={cn(sendActionClassName, "mb-0.5 mr-0.5 size-9 shrink-0")}
           >
             <Send aria-hidden="true" className="fill-current " />

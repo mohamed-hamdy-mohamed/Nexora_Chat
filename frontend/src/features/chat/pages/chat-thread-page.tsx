@@ -69,8 +69,12 @@ export function ChatThreadPage() {
           ),
         };
       }}
-      onSendMessage={(text, replyToId) =>
-        sendMessageMutation.mutateAsync({ type: "text", text, replyToId })
+      onSendMessage={(text, replyToId, isCommand) =>
+        sendMessageMutation.mutateAsync(
+          isCommand
+            ? { type: "command", input: text }
+            : { type: "text", text, replyToId },
+        )
       }
       onSendAudio={(blob, durationSec, replyToId) =>
         sendMessageMutation.mutateAsync({

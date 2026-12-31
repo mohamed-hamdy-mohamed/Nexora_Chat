@@ -18,7 +18,11 @@ type ChatThreadProps = {
     hasNextPage: boolean;
     ids: ReadonlySet<string>;
   }>;
-  onSendMessage: (text: string, replyToId?: string) => Promise<unknown>;
+  onSendMessage: (
+    text: string,
+    replyToId?: string,
+    isCommand?: boolean,
+  ) => Promise<unknown>;
   onSendAudio: (
     blob: Blob,
     durationSec: number,

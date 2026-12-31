@@ -18,7 +18,10 @@ export {
   editMessage,
   forwardMessage,
   listMessages,
+  listCommands,
   sendAudioMessage,
+  sendCommand,
   sendImageMessage,
   sendMessage,
 } from "./message-api";
+export type { CommandDefinition, CommandResult } from "./message-api";

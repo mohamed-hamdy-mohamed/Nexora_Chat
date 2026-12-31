@@ -41,9 +41,7 @@ type MessageListProps = {
   onSelectionChange?: (selection: ChatSelectionBar | null) => void;
 };
 
-function isSelectableMessage(
-  message: ChatMessage,
-): message is BubbleMessage {
+function isSelectableMessage(message: ChatMessage): message is BubbleMessage {
   return message.type !== "system" && !message.deleted;
 }
 
@@ -172,10 +170,7 @@ export function MessageList({
     }
 
     if (!historyPushedRef.current) {
-      window.history.pushState(
-        { chatMessageSelection: conversation.id },
-        "",
-      );
+      window.history.pushState({ chatMessageSelection: conversation.id }, "");
       historyPushedRef.current = true;
     }
 
@@ -230,11 +225,12 @@ export function MessageList({
     : null;
   const canDeleteForEveryone =
     selectedMessages.length > 0 &&
-    selectedMessages.every((message) =>
-      getMessageActions(message, {
-        isOutgoing: message.direction === "outgoing",
-        readOnly,
-      }).deleteForEveryone,
+    selectedMessages.every(
+      (message) =>
+        getMessageActions(message, {
+          isOutgoing: message.direction === "outgoing",
+          readOnly,
+        }).deleteForEveryone,
     );
   const forwardable = selectedMessages.filter(
     (message) =>
@@ -422,7 +418,10 @@ export function MessageList({
                         key={message.id}
                         message={message}
                         senderLabel={messageSenderLabel(conversation, message)}
-                        senderAvatarUrl={messageAvatarUrl(conversation, message)}
+                        senderAvatarUrl={messageAvatarUrl(
+                          conversation,
+                          message,
+                        )}
                         isGroup={isGroup}
                         seenBy={seenByMessageId.get(message.id)}
                         readOnly={readOnly}

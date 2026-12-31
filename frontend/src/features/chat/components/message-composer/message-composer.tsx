@@ -8,10 +8,13 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
+import { useQuery } from "@tanstack/react-query";
 import { LoaderCircle, Pencil, Send, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button, Textarea } from "@/shared/components";
 import { useMessageComposerDraft } from "../../hooks/use-message-composer-draft";
+import { listCommands } from "../../api";
 import { useVoiceRecording } from "../../hooks/use-voice-recording";
 import { useEditMessage } from "../message-bubble/hooks/use-message-mutations";
 import {
@@ -34,7 +37,11 @@ const sendActionClassName =
 type MessageComposerProps = {
   conversationName: string;
   conversationId: string;
-  onSend: (text: string, replyToId?: string) => Promise<unknown>;
+  onSend: (
+    text: string,
+    replyToId?: string,
+    isCommand?: boolean,
+  ) => Promise<unknown>;
   onSendAudio: (
     blob: Blob,
     durationSec: number,
@@ -60,6 +67,7 @@ export function MessageComposer({
 }: MessageComposerProps) {
   const inputId = useId();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const suggestionAnchorRef = useRef<HTMLDivElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const imagePreviewUrlRef = useRef<string | null>(null);
   const { draft, setDraft, handleDraftChange, stopTyping } =
@@ -69,6 +77,7 @@ export function MessageComposer({
   const editMutation = useEditMessage(conversationId, edit?.messageId ?? "");
   const [editText, setEditText] = useState("");
   const recording = useVoiceRecording(async (blob, durationSec) => {
+    setEphemeralNotice(null);
     const replyToId = getReplyDraft(conversationId)?.messageId;
     await onSendAudio(blob, durationSec, replyToId);
     if (replyToId && getReplyDraft(conversationId)?.messageId === replyToId) {
@@ -82,6 +91,43 @@ export function MessageComposer({
   const [imageCaption, setImageCaption] = useState("");
   const [imageError, setImageError] = useState<string | null>(null);
   const [isSendingImage, setIsSendingImage] = useState(false);
+  const [isCommandSending, setIsCommandSending] = useState(false);
+  const [suggestionOpen, setSuggestionOpen] = useState(false);
+  const [selectedSuggestion, setSelectedSuggestion] = useState(0);
+  const [ephemeralNotice, setEphemeralNotice] = useState<string | null>(null);
+  const commandsQuery = useQuery({
+    queryKey: ["commands"],
+    queryFn: listCommands,
+    staleTime: 10 * 60 * 1000,
+  });
+  const commands = commandsQuery.data ?? [];
+  const commandNames = new Set(
+    commands.map((command) => command.name.toLowerCase()),
+  );
+  const isSuggestionDraft = draft.startsWith("/") && !/\s/.test(draft);
+  const commandPrefix = draft.slice(1).toLowerCase();
+  const commandSuggestions = commands.filter((command) =>
+    command.name.toLowerCase().startsWith(commandPrefix),
+  );
+  const showSuggestions =
+    !edit &&
+    !selectedImage &&
+    !recording.isRecording &&
+    !recording.recordedAudio &&
+    suggestionOpen &&
+    isSuggestionDraft &&
+    commandSuggestions.length > 0;
+  const ephemeralTarget =
+    typeof document === "undefined"
+      ? null
+      : document.querySelector('[data-slot="message-list"] > div');
+  const suggestionPortalTarget =
+    typeof document === "undefined" ? null : document.body;
+  const suggestionRect = suggestionAnchorRef.current?.getBoundingClientRect();
+  const suggestionBottom =
+    suggestionRect && typeof window !== "undefined"
+      ? window.innerHeight - suggestionRect.top + 4
+      : undefined;
 
   function clearSelectedImage() {
     if (imagePreviewUrlRef.current) {
@@ -120,6 +166,7 @@ export function MessageComposer({
     if (!selectedImage || isSending || isSendingImage) return;
 
     stopTyping();
+    setEphemeralNotice(null);
     setImageError(null);
     setIsSendingImage(true);
     const replyToId = getReplyDraft(conversationId)?.messageId;
@@ -135,6 +182,11 @@ export function MessageComposer({
       })
       .catch(() => undefined)
       .finally(() => setIsSendingImage(false));
+  }
+
+  function handleComposerDraftChange(value: string) {
+    handleDraftChange(value);
+    setSuggestionOpen(true);
   }
 
   function cancelEdit() {
@@ -169,13 +221,30 @@ export function MessageComposer({
     ) {
       return;
     }
-    const text = draft.trim();
+    const rawDraft = draft;
+    const text = rawDraft.trim();
     if (!text || isSending) return;
 
     stopTyping();
+    setEphemeralNotice(null);
     const replyToId = getReplyDraft(conversationId)?.messageId;
-    void onSend(text, replyToId)
-      .then(() => {
+    const firstWord = text.split(/\s+/)[0]?.slice(1).toLowerCase();
+    const isCommand =
+      text.startsWith("/") && Boolean(firstWord && commandNames.has(firstWord));
+    if (isCommand) setIsCommandSending(true);
+    void onSend(text, replyToId, isCommand)
+      .then((result) => {
+        if (
+          typeof result === "object" &&
+          result !== null &&
+          "kind" in result &&
+          result.kind === "ephemeral" &&
+          "text" in result &&
+          typeof result.text === "string"
+        ) {
+          setEphemeralNotice(result.text);
+          return;
+        }
         setDraft("");
         if (
           replyToId &&
@@ -184,16 +253,49 @@ export function MessageComposer({
           clearReplyDraft(conversationId);
         }
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        if (isCommand) setIsCommandSending(false);
+      });
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Escape" && showSuggestions) {
+      event.preventDefault();
+      setSuggestionOpen(false);
+      return;
+    }
+
+    if (
+      showSuggestions &&
+      (event.key === "ArrowDown" || event.key === "ArrowUp")
+    ) {
+      event.preventDefault();
+      const direction = event.key === "ArrowDown" ? 1 : -1;
+      setSelectedSuggestion(
+        (current) =>
+          (current + direction + commandSuggestions.length) %
+          commandSuggestions.length,
+      );
+      return;
+    }
+    if (
+      showSuggestions &&
+      (event.key === "Enter" || event.key === "Tab") &&
+      !event.nativeEvent.isComposing
+    ) {
+      event.preventDefault();
+      const command = commandSuggestions[selectedSuggestion];
+      if (command) selectCommand(command.name);
+      return;
+    }
     if (event.key === "Escape" && edit) {
       event.preventDefault();
       event.stopPropagation();
       cancelEdit();
       return;
     }
+
     if (
       event.key === "Enter" &&
       !event.shiftKey &&
@@ -202,6 +304,16 @@ export function MessageComposer({
       event.preventDefault();
       event.currentTarget.form?.requestSubmit();
     }
+  }
+
+  function selectCommand(name: string) {
+    setDraft(`/${name} `);
+    setSuggestionOpen(false);
+    requestAnimationFrame(() => {
+      const node = textareaRef.current;
+      node?.focus();
+      node?.setSelectionRange(node.value.length, node.value.length);
+    });
   }
 
   useEffect(
@@ -241,6 +353,20 @@ export function MessageComposer({
     return () => cancelAnimationFrame(frame);
   }, [edit]);
 
+  useEffect(() => {
+    setSelectedSuggestion(0);
+    if (!isSuggestionDraft) setSuggestionOpen(false);
+  }, [draft, isSuggestionDraft]);
+
+  useEffect(() => {
+    if (!ephemeralNotice) return;
+    const frame = requestAnimationFrame(() => {
+      const scroller = document.querySelector('[data-slot="message-list"]');
+      scroller?.scrollTo({ top: scroller.scrollHeight, behavior: "smooth" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [ephemeralNotice]);
+
   useEffect(
     () => () => {
       clearEditDraft(conversationId);
@@ -261,7 +387,7 @@ export function MessageComposer({
       }
       onSubmit={handleSubmit}
       onKeyDown={(event) => {
-        if (event.key !== "Escape") return;
+        if (event.defaultPrevented || event.key !== "Escape") return;
         if (edit) {
           event.preventDefault();
           cancelEdit();
@@ -312,6 +438,7 @@ export function MessageComposer({
         onChange={handleImageSelection}
       />
       <div
+        ref={suggestionAnchorRef}
         className={cn(
           "relative flex w-full gap-1 rounded-xl bg-composer p-1 text-composer-foreground shadow-xl focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring",
           recording.isRecording || recording.recordedAudio
@@ -319,6 +446,48 @@ export function MessageComposer({
             : "items-end",
         )}
       >
+        {showSuggestions &&
+        suggestionPortalTarget &&
+        suggestionRect &&
+        suggestionBottom !== undefined
+          ? createPortal(
+              <div
+                role="listbox"
+                aria-label="Slash commands"
+                style={{
+                  position: "fixed",
+                  left: suggestionRect.left,
+                  width: suggestionRect.width,
+                  bottom: suggestionBottom,
+                  zIndex: 50,
+                }}
+                className="max-h-52 overflow-y-auto rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-lg"
+              >
+                {commandSuggestions.map((command, index) => (
+                  <button
+                    key={command.name}
+                    type="button"
+                    role="option"
+                    aria-selected={index === selectedSuggestion}
+                    className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left outline-none select-none data-highlighted:bg-accent"
+                    data-highlighted={
+                      index === selectedSuggestion ? "" : undefined
+                    }
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => selectCommand(command.name)}
+                  >
+                    <span className="shrink-0 text-sm font-medium">
+                      {command.usage}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+                      {command.summary}
+                    </span>
+                  </button>
+                ))}
+              </div>,
+              suggestionPortalTarget,
+            )
+          : null}
         {selectedImage ? (
           <div className="flex min-h-16 w-full items-center gap-2 p-1.5">
             <img
@@ -370,6 +539,7 @@ export function MessageComposer({
             draft={edit ? editText : draft}
             isPreparingRecording={recording.isPreparingRecording}
             isSending={isSending}
+            isCommandSending={isCommandSending}
             isSendingImage={isSendingImage}
             isEditing={Boolean(edit)}
             canSaveEdit={
@@ -378,7 +548,7 @@ export function MessageComposer({
               editText.trim() !== edit?.text
             }
             isSavingEdit={editMutation.isPending}
-            onDraftChange={edit ? setEditText : handleDraftChange}
+            onDraftChange={edit ? setEditText : handleComposerDraftChange}
             onKeyDown={handleKeyDown}
             onAttachImage={() => imageInputRef.current?.click()}
             onStartRecording={() => void recording.startRecording()}
@@ -410,6 +580,18 @@ export function MessageComposer({
           {errorMessage}
         </p>
       ) : null}
+      {ephemeralNotice && ephemeralTarget
+        ? createPortal(
+            <div
+              role="status"
+              className="mx-auto my-3 max-w-[min(32rem,90%)] text-center text-xs text-muted-foreground"
+            >
+              <p className="font-medium">Only you can see this</p>
+              <p className="mt-1 whitespace-pre-wrap">{ephemeralNotice}</p>
+            </div>,
+            ephemeralTarget,
+          )
+        : null}
     </form>
   );
 }

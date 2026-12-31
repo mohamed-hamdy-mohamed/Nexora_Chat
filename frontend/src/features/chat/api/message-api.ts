@@ -5,6 +5,31 @@ import type {
   SendMessagePayload,
 } from "../types";
 
+export type CommandDefinition = {
+  name: string;
+  summary: string;
+  usage: string;
+};
+
+export type CommandResult =
+  | { kind: "ephemeral"; text: string }
+  | { kind: "message"; message: MessageItem };
+
+export async function listCommands() {
+  const { data } = await apiClient.get<{ commands: CommandDefinition[] }>(
+    "/commands",
+  );
+  return data.commands;
+}
+
+export async function sendCommand(conversationId: string, input: string) {
+  const { data } = await apiClient.post<CommandResult>(
+    `/conversations/${encodeURIComponent(conversationId)}/commands`,
+    { input },
+  );
+  return data;
+}
+
 export async function listMessages(
   conversationId: string,
   before?: string,
